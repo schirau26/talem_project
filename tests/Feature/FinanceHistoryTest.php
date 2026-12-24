@@ -1,0 +1,94 @@
+<?php
+
+use App\Actions\GenerateLearnerInvoices;
+use App\Enums\PaymentMethod;
+use App\Enums\ReceivedPaymentMethod;
+use App\Models\AcademicYear;
+use App\Models\Application;
+use App\Models\FinancialAgreement;
+use App\Models\Guardian;
+use App\Models\Learner;
+use App\Models\SchoolClass;
+use App\Models\User;
+
+it('shows finance history on the learner page', function () {
+    $admin = User::factory()->create();
+    $learner = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $application = Application::factory()->enrolled()->create([
+        'learner_id' => $learner->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => SchoolClass::factory()->create()->id,
+    ]);
+    FinancialAgreement::factory()->create([
+        'application_id' => $application->id,
+        'payment_method' => PaymentMethod::Monthly,
+        'amount_per_month' => '500.00',
+        'payment_starts_on' => '2027-01-05',
+    ]);
+    app(GenerateLearnerInvoices::class)->handle($application->refresh());
+
+    $this->actingAs($admin)
+        ->get('/admin/learners/'.$learner->id)
+        ->assertOk()
+        ->assertSee('Balance')
+        ->assertSee('January 2027 monthly fee')
+        ->assertSee('Record payment');
+});
+
+it('shows payments for linked children on the guardian page', function () {
+    $admin = User::factory()->create();
+    $learner = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    $guardian = Guardian::factory()->create([
+        'first_names' => 'Maria',
+        'surname' => 'Shilongo',
+    ]);
+    $learner->guardians()->attach($guardian->id, [
+        'relationship' => 'Mother',
+        'is_primary' => true,
+    ]);
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $application = Application::factory()->enrolled()->create([
+        'learner_id' => $learner->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => SchoolClass::factory()->create()->id,
+    ]);
+    FinancialAgreement::factory()->create([
+        'application_id' => $application->id,
+        'payment_method' => PaymentMethod::Monthly,
+        'amount_per_month' => '500.00',
+        'payment_starts_on' => '2027-01-05',
+    ]);
+    app(GenerateLearnerInvoices::class)->handle($application->refresh());
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'guardian_id' => $guardian->id,
+            'amount' => '500.00',
+            'method' => ReceivedPaymentMethod::Cash->value,
+            'paid_on' => '2027-01-10',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->get('/admin/guardians/'.$guardian->id)
+        ->assertOk()
+        ->assertSee('Family balance')
+        ->assertSee('Anna Shilongo')
+        ->assertSee('N$ 500.00');
+});

@@ -1,0 +1,54 @@
+@extends('layouts.admin')
+
+@section('title', 'Payment')
+
+@section('content')
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="font-display text-2xl font-bold">N$ {{ $payment->amount }} · {{ $payment->method?->getLabel() }}</h1>
+            <p class="mt-1 text-sm text-navy/60">{{ $payment->learner?->full_name }} · {{ $payment->paid_on?->format('M j, Y') }}</p>
+        </div>
+        @if ($payment->isRecorded())
+            <form method="POST" action="{{ route('admin.payments.reverse', $payment) }}" onsubmit="return confirm('Reverse this payment? The amount will stay in history and stop counting toward the balance.')">
+                @csrf
+                <button type="submit" class="ui-btn-danger">Reverse payment</button>
+            </form>
+        @endif
+    </div>
+
+    <section class="ui-panel">
+        <dl class="grid gap-4 md:grid-cols-2 text-sm">
+            <div><dt class="text-navy/60">Guardian</dt><dd class="mt-1">{{ $payment->guardian?->full_name ?? '-' }}</dd></div>
+            <div><dt class="text-navy/60">Reference</dt><dd class="mt-1">{{ $payment->reference ?: '-' }}</dd></div>
+            <div><dt class="text-navy/60">Received by</dt><dd class="mt-1">{{ $payment->receivedBy?->name ?? '-' }}</dd></div>
+            <div><dt class="text-navy/60">Status</dt><dd class="mt-1"><x-status-badge :tone="$payment->status?->badgeTone() ?? 'navy'">{{ $payment->status?->getLabel() }}</x-status-badge></dd></div>
+            <div class="md:col-span-2"><dt class="text-navy/60">Notes</dt><dd class="mt-1">{{ $payment->notes ?: '-' }}</dd></div>
+        </dl>
+    </section>
+
+    <section class="mt-6 ui-panel">
+        <h2 class="font-display text-lg font-bold">Allocated to invoices</h2>
+        <div class="mt-4 overflow-x-auto">
+            <table class="ui-table">
+                <thead>
+                    <tr>
+                        <th class="py-2 font-medium">Invoice</th>
+                        <th class="py-2 font-medium">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($payment->allocations as $allocation)
+                        <tr>
+                            <td class="py-2"><a href="{{ route('admin.invoices.show', $allocation->invoice) }}" class="ui-link">{{ $allocation->invoice?->description }}</a></td>
+                            <td class="py-2">N$ {{ $allocation->amount }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="2" class="py-4 text-navy/60">This payment was kept as credit because no open invoices were available.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+@endsection

@@ -4,6 +4,146 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Libre Baskerville', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+    --color-navy: #0b1f3a;
+    --color-navy-deep: #071526;
+    --color-navy-soft: #16345c;
+    --color-brand-red: #c8102e;
+    --color-brand-red-dark: #9e0c24;
+    --color-canvas: #f4f7fb;
+    --color-line: #d7e0ec;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        background-color: var(--color-canvas);
+        color: var(--color-navy);
+    }
+
+    h1,
+    h2,
+    .font-display {
+        font-family: var(--font-display);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-brand-red);
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    .ui-card {
+        @apply rounded-2xl border border-line bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md;
+    }
+
+    .ui-panel {
+        @apply rounded-2xl border border-line bg-white p-5 shadow-sm;
+    }
+
+    .ui-input {
+        @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-navy shadow-sm transition duration-200 placeholder:text-navy/40 focus:border-navy focus:ring-2 focus:ring-navy/15;
+    }
+
+    .ui-btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition duration-200;
+    }
+
+    .ui-btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-red px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-brand-red-dark hover:shadow-md;
+    }
+
+    .ui-btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-navy transition duration-200 hover:-translate-y-0.5 hover:border-navy/30 hover:bg-navy/5;
+    }
+
+    .ui-btn-danger {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-brand-red/30 bg-white px-4 py-2 text-sm font-semibold text-brand-red transition duration-200 hover:bg-brand-red/10;
+    }
+
+    .ui-table-wrap {
+        @apply overflow-x-auto rounded-2xl border border-line bg-white shadow-sm;
+    }
+
+    .ui-table {
+        @apply min-w-full text-left text-sm;
+    }
+
+    .ui-table thead {
+        @apply bg-navy text-white;
+    }
+
+    .ui-table th {
+        @apply px-4 py-3 font-semibold tracking-wide;
+    }
+
+    .ui-table td {
+        @apply border-t border-line px-4 py-3 align-middle;
+    }
+
+    .ui-table tbody tr {
+        @apply transition duration-150;
+    }
+
+    .ui-table tbody tr:nth-child(even) {
+        @apply bg-navy/[0.03];
+    }
+
+    .ui-table tbody tr:hover {
+        @apply bg-brand-red/[0.06];
+    }
+
+    .ui-link {
+        @apply font-semibold text-navy underline-offset-2 transition duration-150 hover:text-brand-red hover:underline;
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/80 transition duration-200 hover:translate-x-1 hover:bg-white/10 hover:text-white;
+    }
+
+    .nav-link-active {
+        @apply bg-white/12 font-semibold text-white shadow-inner ring-1 ring-white/10;
+    }
+
+    .hero-fade {
+        animation: hero-fade 700ms ease-out both;
+    }
+
+    .slide-track {
+        @apply flex transition-transform duration-700 ease-out;
+    }
+}
+
+@keyframes hero-fade {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .hero-fade,
+    .ui-card,
+    .ui-btn-primary,
+    .ui-btn-secondary,
+    .nav-link,
+    .slide-track {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }
 }

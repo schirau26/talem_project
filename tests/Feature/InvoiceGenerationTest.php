@@ -1,0 +1,146 @@
+<?php
+
+use App\Enums\ApplicationStatus;
+use App\Enums\Gender;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Models\AcademicYear;
+use App\Models\Application;
+use App\Models\Invoice;
+use App\Models\SchoolClass;
+use App\Models\User;
+
+function enrolledApplicationPayload(AcademicYear $academicYear, SchoolClass $schoolClass, PaymentMethod $paymentMethod, string $amount): array
+{
+    return [
+        'learner' => [
+            'first_names' => 'Anna',
+            'surname' => 'Shilongo',
+            'date_of_birth' => '2020-03-15',
+            'gender' => Gender::Female->value,
+        ],
+        'primary_guardian' => [
+            'first_names' => 'Maria',
+            'surname' => 'Shilongo',
+        ],
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => $schoolClass->id,
+        'status' => ApplicationStatus::Enrolled->value,
+        'financial_agreement' => [
+            'payment_method' => $paymentMethod->value,
+            'amount_per_month' => $amount,
+            'payment_starts_on' => '2027-01-05',
+        ],
+    ];
+}
+
+it('creates monthly invoices when a learner is enrolled', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', enrolledApplicationPayload($academicYear, $schoolClass, PaymentMethod::Monthly, '500.00'))
+        ->assertRedirect();
+
+    $application = Application::query()->first();
+
+    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(12);
+    $this->assertDatabaseHas('invoices', [
+        'application_id' => $application->id,
+        'description' => 'January 2027 monthly fee',
+        'amount' => '500.00',
+        'status' => InvoiceStatus::Unpaid->value,
+    ]);
+});
+
+it('creates three term invoices when a full-term learner is enrolled', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', enrolledApplicationPayload($academicYear, $schoolClass, PaymentMethod::FullTerm, '2000.00'))
+        ->assertRedirect();
+
+    $application = Application::query()->first();
+
+    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(3);
+    $this->assertDatabaseHas('invoices', [
+        'application_id' => $application->id,
+        'description' => 'Term 1 2027 fee',
+        'amount' => '2000.00',
+    ]);
+});
+
+it('does not duplicate invoices when an enrolled application is saved again', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', enrolledApplicationPayload($academicYear, $schoolClass, PaymentMethod::Monthly, '500.00'))
+        ->assertRedirect();
+
+    $application = Application::query()->with('learner')->first();
+
+    $this->actingAs($admin)
+        ->put('/admin/applications/'.$application->id, [
+            'learner' => [
+                'id' => $application->learner_id,
+                'first_names' => $application->learner->first_names,
+                'surname' => $application->learner->surname,
+                'date_of_birth' => $application->learner->date_of_birth->toDateString(),
+                'gender' => $application->learner->gender->value,
+            ],
+            'primary_guardian' => [
+                'first_names' => 'Maria',
+                'surname' => 'Shilongo',
+            ],
+            'academic_year_id' => $academicYear->id,
+            'school_class_id' => $schoolClass->id,
+            'status' => ApplicationStatus::Enrolled->value,
+            'financial_agreement' => [
+                'payment_method' => PaymentMethod::Monthly->value,
+                'amount_per_month' => '550.00',
+                'payment_starts_on' => '2027-01-05',
+            ],
+        ])
+        ->assertRedirect();
+
+    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(12);
+    $this->assertDatabaseHas('invoices', [
+        'application_id' => $application->id,
+        'amount' => '500.00',
+    ]);
+    $this->assertDatabaseMissing('invoices', [
+        'application_id' => $application->id,
+        'amount' => '550.00',
+    ]);
+});
+
+it('does not create invoices for a draft application', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
+    $schoolClass = SchoolClass::factory()->create();
+    $payload = enrolledApplicationPayload($academicYear, $schoolClass, PaymentMethod::Monthly, '500.00');
+    $payload['status'] = ApplicationStatus::Draft->value;
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', $payload)
+        ->assertRedirect();
+
+    expect(Invoice::query()->count())->toBe(0);
+});
