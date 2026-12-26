@@ -4,7 +4,7 @@
 
 @section('content')
     <h1 class="mb-6 font-display text-2xl font-bold">Edit {{ $learner->full_name }}</h1>
-    <form method="POST" action="{{ route('admin.learners.update', $learner) }}" class="ui-panel">
+    <form method="POST" action="{{ route('admin.learners.update', $learner) }}" enctype="multipart/form-data" class="ui-panel">
         @csrf
         @method('PUT')
         @include('admin.learners._form')

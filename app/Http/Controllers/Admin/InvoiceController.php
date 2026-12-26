@@ -6,6 +6,7 @@ use App\Enums\InvoiceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Invoice;
+use App\Models\Learner;
 use App\Models\SchoolClass;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,17 +19,7 @@ class InvoiceController extends Controller
 
         $invoices = Invoice::query()
             ->with(['learner', 'academicYear', 'application.schoolClass', 'allocations.payment'])
-            ->when($request->filled('search'), function ($query) use ($request): void {
-                $search = $request->string('search')->toString();
-
-                $query->where(function ($query) use ($search): void {
-                    $query->where('description', 'like', '%'.$search.'%')
-                        ->orWhereHas('learner', function ($query) use ($search): void {
-                            $query->where('first_names', 'like', '%'.$search.'%')
-                                ->orWhere('surname', 'like', '%'.$search.'%');
-                        });
-                });
-            })
+            ->when($request->filled('learner_id'), fn ($query) => $query->where('learner_id', $request->integer('learner_id')))
             ->when($request->filled('academic_year_id'), fn ($query) => $query->where('academic_year_id', $request->integer('academic_year_id')))
             ->when($request->filled('school_class_id'), function ($query) use ($request): void {
                 $query->whereHas('application', fn ($query) => $query->where('school_class_id', $request->integer('school_class_id')));
@@ -43,6 +34,7 @@ class InvoiceController extends Controller
             'invoices' => $invoices,
             'academicYears' => AcademicYear::query()->orderByDesc('name')->get(),
             'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->get(),
+            'learners' => Learner::query()->orderBy('surname')->orderBy('first_names')->get(),
             'statuses' => InvoiceStatus::cases(),
         ]);
     }

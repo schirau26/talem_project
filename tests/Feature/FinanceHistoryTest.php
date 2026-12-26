@@ -11,7 +11,7 @@ use App\Models\Learner;
 use App\Models\SchoolClass;
 use App\Models\User;
 
-it('shows finance history on the learner page', function () {
+it('links from the learner page to invoices and payments for that learner', function () {
     $admin = User::factory()->create();
     $learner = Learner::factory()->create([
         'first_names' => 'Anna',
@@ -38,9 +38,15 @@ it('shows finance history on the learner page', function () {
     $this->actingAs($admin)
         ->get('/admin/learners/'.$learner->id)
         ->assertOk()
-        ->assertSee('Balance')
-        ->assertSee('January 2027 monthly fee')
-        ->assertSee('Record payment');
+        ->assertSee('Invoice')
+        ->assertSee('Payment')
+        ->assertSee(route('admin.invoices.index', ['learner_id' => $learner->id]), false)
+        ->assertSee(route('admin.payments.index', ['learner_id' => $learner->id]), false)
+        ->assertSee('Record payment')
+        ->assertDontSee('January 2027 monthly fee')
+        ->assertDontSee('No invoices yet.')
+        ->assertDontSee('No payments recorded yet.')
+        ->assertDontSee('Arrears');
 });
 
 it('shows payments for linked children on the guardian page', function () {

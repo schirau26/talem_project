@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ApplicationStatus;
 use App\Enums\Gender;
 use App\Enums\PaymentMethod;
 use App\Models\Application;
@@ -72,12 +71,13 @@ class StoreApplicationRequest extends FormRequest
             'school_class_id' => ['required', 'integer', 'exists:school_classes,id'],
             'starts_on' => ['nullable', 'date'],
             'is_reregistration' => ['boolean'],
-            'status' => ['required', Rule::enum(ApplicationStatus::class)],
             'financial_agreement.payment_method' => ['required', Rule::enum(PaymentMethod::class)],
             'financial_agreement.amount_per_month' => ['required', 'numeric', 'min:0'],
             'financial_agreement.payment_starts_on' => ['nullable', 'date'],
             'declaration_accepted' => ['boolean'],
             'signed_on' => ['nullable', 'date'],
+            'application_form' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'financial_agreement_document' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ];
     }
 
@@ -88,6 +88,10 @@ class StoreApplicationRequest extends FormRequest
     {
         return [
             'learner.id.required' => 'Choose the existing child for this re-registration.',
+            'application_form.max' => 'The signed application form must be 10 MB or smaller.',
+            'application_form.uploaded' => 'The signed application form could not be uploaded. Please choose a smaller PDF.',
+            'financial_agreement_document.max' => 'The signed finance agreement must be 10 MB or smaller.',
+            'financial_agreement_document.uploaded' => 'The signed finance agreement could not be uploaded. Please choose a smaller PDF.',
         ];
     }
 }

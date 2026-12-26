@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\GenerateLearnerEnrolmentItems;
 use App\Actions\UpdateLearnerEnrolmentItem;
-use App\Enums\ApplicationStatus;
 use App\Enums\EnrolmentItemKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLearnerEnrolmentItemRequest;
@@ -23,7 +22,7 @@ class SchoolListController extends Controller
     {
         $this->authorize('viewAny', LearnerEnrolmentItem::class);
 
-        $generateLearnerEnrolmentItems->ensureForEnrolledApplications();
+        $generateLearnerEnrolmentItems->ensureForApplications();
 
         $filters = $this->validatedFilters($request);
 
@@ -34,7 +33,6 @@ class SchoolListController extends Controller
                 'schoolClass',
                 'learnerEnrolmentItems.enrolmentItem',
             ])
-            ->where('status', ApplicationStatus::Enrolled)
             ->when($filters['academic_year_id'], fn (Builder $query, int $academicYearId) => $query->where('academic_year_id', $academicYearId))
             ->when($filters['school_class_id'], fn (Builder $query, int $schoolClassId) => $query->where('school_class_id', $schoolClassId))
             ->when($filters['search'] !== '', function (Builder $query) use ($filters): void {
@@ -95,8 +93,6 @@ class SchoolListController extends Controller
     public function show(Application $application, GenerateLearnerEnrolmentItems $generateLearnerEnrolmentItems): View
     {
         $this->authorize('viewAny', LearnerEnrolmentItem::class);
-
-        abort_unless($application->status === ApplicationStatus::Enrolled, 404);
 
         $generateLearnerEnrolmentItems->handle($application);
 

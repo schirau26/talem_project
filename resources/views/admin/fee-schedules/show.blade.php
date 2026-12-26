@@ -7,7 +7,7 @@
         <h1 class="font-display text-2xl font-bold">{{ $feeSchedule->academicYear?->name }} · {{ $feeSchedule->payment_method?->getLabel() }}</h1>
         <div class="flex gap-3">
             <a href="{{ route('admin.fee-schedules.edit', $feeSchedule) }}" class="ui-btn-primary">Edit</a>
-            <form method="POST" action="{{ route('admin.fee-schedules.destroy', $feeSchedule) }}" onsubmit="return confirm('Delete this fee schedule? Issued invoices will stay unchanged.')">
+            <form method="POST" action="{{ route('admin.fee-schedules.destroy', $feeSchedule) }}" data-confirm="Delete this fee schedule? Issued invoices will stay unchanged.">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="ui-btn-danger">Delete</button>

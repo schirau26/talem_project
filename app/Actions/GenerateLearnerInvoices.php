@@ -2,7 +2,6 @@
 
 namespace App\Actions;
 
-use App\Enums\ApplicationStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Models\Application;
@@ -15,17 +14,13 @@ use Illuminate\Support\Collection;
 class GenerateLearnerInvoices
 {
     /**
-     * Create the year's invoices when an application is enrolled.
+     * Create the year's invoices for a saved application.
      *
      * Existing invoices are left unchanged so later fee edits cannot rewrite issued bills.
      */
     public function handle(Application $application): void
     {
         $application->loadMissing(['financialAgreement', 'academicYear', 'learner']);
-
-        if ($application->status !== ApplicationStatus::Enrolled) {
-            return;
-        }
 
         if ($application->invoices()->exists()) {
             return;

@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Actions\GenerateLearnerEnrolmentItems;
 use App\Actions\GenerateLearnerInvoices;
-use App\Enums\ApplicationStatus;
 use App\Enums\Gender;
 use App\Enums\PaymentMethod;
 use App\Models\AcademicYear;
@@ -81,9 +80,8 @@ class ApplicationSeeder extends Seeder
                 ]);
             }
 
-            $status = $scenario['status'];
             $paymentMethod = $scenario['payment_method'];
-            $signedOn = $status === ApplicationStatus::Draft ? null : '2025-12-01';
+            $signedOn = '2025-12-01';
 
             $application = Application::factory()
                 ->for($learner)
@@ -92,8 +90,7 @@ class ApplicationSeeder extends Seeder
                 ->create([
                     'application_number' => Application::nextNumber($academicYear),
                     'starts_on' => $scenario['starts_on'],
-                    'status' => $status,
-                    'declaration_accepted' => $status !== ApplicationStatus::Draft,
+                    'declaration_accepted' => true,
                     'signed_on' => $signedOn,
                     'signed_by_guardian_id' => $primaryGuardian?->id,
                     'health_condition' => 'Good',
@@ -117,7 +114,7 @@ class ApplicationSeeder extends Seeder
     }
 
     /**
-     * Named admission cases covering every application status and both fee plans.
+     * Named admission cases covering both fee plans.
      *
      * @return list<array{
      *     first_names: string,
@@ -125,7 +122,6 @@ class ApplicationSeeder extends Seeder
      *     date_of_birth: string,
      *     gender: Gender,
      *     class: string,
-     *     status: ApplicationStatus,
      *     payment_method: PaymentMethod,
      *     starts_on: string,
      *     payment_starts_on: string,
@@ -142,7 +138,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2022-03-12',
                 'gender' => Gender::Female,
                 'class' => 'Nursery',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -155,7 +150,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2021-07-04',
                 'gender' => Gender::Male,
                 'class' => 'Early Childhood Development (ECD)',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -168,7 +162,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2020-11-19',
                 'gender' => Gender::Female,
                 'class' => 'Pre-Primary',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::FullTerm,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -181,7 +174,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2022-01-08',
                 'gender' => Gender::Male,
                 'class' => 'Nursery',
-                'status' => ApplicationStatus::Draft,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -194,7 +186,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2021-05-22',
                 'gender' => Gender::Female,
                 'class' => 'Early Childhood Development (ECD)',
-                'status' => ApplicationStatus::Submitted,
                 'payment_method' => PaymentMethod::FullTerm,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -207,7 +198,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2020-09-02',
                 'gender' => Gender::Male,
                 'class' => 'Pre-Primary',
-                'status' => ApplicationStatus::Accepted,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -220,7 +210,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2022-06-15',
                 'gender' => Gender::Female,
                 'class' => 'Nursery',
-                'status' => ApplicationStatus::Rejected,
                 'payment_method' => PaymentMethod::FullTerm,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -233,7 +222,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2021-02-28',
                 'gender' => Gender::Female,
                 'class' => 'Early Childhood Development (ECD)',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -246,7 +234,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2020-04-11',
                 'gender' => Gender::Male,
                 'class' => 'Pre-Primary',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -259,7 +246,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2022-08-30',
                 'gender' => Gender::Female,
                 'class' => 'Nursery',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -272,7 +258,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2021-10-07',
                 'gender' => Gender::Female,
                 'class' => 'Early Childhood Development (ECD)',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -285,7 +270,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2020-12-01',
                 'gender' => Gender::Male,
                 'class' => 'Pre-Primary',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::FullTerm,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -298,7 +282,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2022-04-18',
                 'gender' => Gender::Female,
                 'class' => 'Nursery',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::FullTerm,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -311,7 +294,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2021-01-25',
                 'gender' => Gender::Male,
                 'class' => 'Early Childhood Development (ECD)',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -324,7 +306,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2020-07-09',
                 'gender' => Gender::Female,
                 'class' => 'Pre-Primary',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-06-01',
                 'payment_starts_on' => '2026-06-01',
@@ -337,7 +318,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2022-09-14',
                 'gender' => Gender::Male,
                 'class' => 'Nursery',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -350,7 +330,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2021-03-03',
                 'gender' => Gender::Female,
                 'class' => 'Early Childhood Development (ECD)',
-                'status' => ApplicationStatus::Draft,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -363,7 +342,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2020-02-16',
                 'gender' => Gender::Male,
                 'class' => 'Pre-Primary',
-                'status' => ApplicationStatus::Submitted,
                 'payment_method' => PaymentMethod::FullTerm,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -376,7 +354,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2021-12-21',
                 'gender' => Gender::Female,
                 'class' => 'Early Childhood Development (ECD)',
-                'status' => ApplicationStatus::Enrolled,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',
@@ -389,7 +366,6 @@ class ApplicationSeeder extends Seeder
                 'date_of_birth' => '2022-05-05',
                 'gender' => Gender::Male,
                 'class' => 'Nursery',
-                'status' => ApplicationStatus::Accepted,
                 'payment_method' => PaymentMethod::Monthly,
                 'starts_on' => '2026-01-13',
                 'payment_starts_on' => '2026-01-05',

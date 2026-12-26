@@ -1,3 +1,14 @@
+@isset($learner)
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start">
+        <x-learner-passport-photo :learner="$learner" />
+        <label class="flex flex-1 flex-col gap-1 text-sm">
+            <span>Profile photo</span>
+            <input type="file" name="passport_photo" accept="image/jpeg,image/png,image/webp" class="ui-input" data-max-kilobytes="2048" data-file-label="profile photo">
+            <span class="text-navy/60">Optional. JPG, PNG, or WebP up to 2 MB. Leave empty to keep the current photo.</span>
+        </label>
+    </div>
+@endisset
+
 <div class="grid gap-4 md:grid-cols-2">
     <label class="flex flex-col gap-1 text-sm">
         <span>Name(s)</span>

@@ -1,12 +1,12 @@
 <?php
 
-use App\Enums\ApplicationStatus;
 use App\Enums\Gender;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Models\AcademicYear;
 use App\Models\Application;
 use App\Models\Invoice;
+use App\Models\Learner;
 use App\Models\SchoolClass;
 use App\Models\User;
 
@@ -25,7 +25,6 @@ function enrolledApplicationPayload(AcademicYear $academicYear, SchoolClass $sch
         ],
         'academic_year_id' => $academicYear->id,
         'school_class_id' => $schoolClass->id,
-        'status' => ApplicationStatus::Enrolled->value,
         'financial_agreement' => [
             'payment_method' => $paymentMethod->value,
             'amount_per_month' => $amount,
@@ -34,7 +33,7 @@ function enrolledApplicationPayload(AcademicYear $academicYear, SchoolClass $sch
     ];
 }
 
-it('creates monthly invoices when a learner is enrolled', function () {
+it('creates monthly invoices when a new application is saved', function () {
     $admin = User::factory()->create();
     $academicYear = AcademicYear::factory()->current()->create([
         'name' => '2027',
@@ -111,7 +110,6 @@ it('does not duplicate invoices when an enrolled application is saved again', fu
             ],
             'academic_year_id' => $academicYear->id,
             'school_class_id' => $schoolClass->id,
-            'status' => ApplicationStatus::Enrolled->value,
             'financial_agreement' => [
                 'payment_method' => PaymentMethod::Monthly->value,
                 'amount_per_month' => '550.00',
@@ -131,16 +129,46 @@ it('does not duplicate invoices when an enrolled application is saved again', fu
     ]);
 });
 
-it('does not create invoices for a draft application', function () {
+it('filters the invoices table by the selected learner', function () {
     $admin = User::factory()->create();
     $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
     $schoolClass = SchoolClass::factory()->create();
-    $payload = enrolledApplicationPayload($academicYear, $schoolClass, PaymentMethod::Monthly, '500.00');
-    $payload['status'] = ApplicationStatus::Draft->value;
+
+    $anna = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    $annaApplication = Application::factory()->enrolled()->create([
+        'learner_id' => $anna->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => $schoolClass->id,
+    ]);
+    Invoice::factory()->create([
+        'learner_id' => $anna->id,
+        'application_id' => $annaApplication->id,
+        'academic_year_id' => $academicYear->id,
+        'description' => 'Anna January 2027 monthly fee',
+    ]);
+
+    $ben = Learner::factory()->create([
+        'first_names' => 'Ben',
+        'surname' => 'Amutenya',
+    ]);
+    $benApplication = Application::factory()->enrolled()->create([
+        'learner_id' => $ben->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => $schoolClass->id,
+    ]);
+    Invoice::factory()->create([
+        'learner_id' => $ben->id,
+        'application_id' => $benApplication->id,
+        'academic_year_id' => $academicYear->id,
+        'description' => 'Ben January 2027 monthly fee',
+    ]);
 
     $this->actingAs($admin)
-        ->post('/admin/applications', $payload)
-        ->assertRedirect();
-
-    expect(Invoice::query()->count())->toBe(0);
+        ->get('/admin/invoices?learner_id='.$anna->id)
+        ->assertOk()
+        ->assertSee('Anna January 2027 monthly fee')
+        ->assertDontSee('Ben January 2027 monthly fee');
 });

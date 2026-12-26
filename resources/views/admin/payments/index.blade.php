@@ -12,7 +12,12 @@
     </div>
 
     <form method="GET" action="{{ route('admin.payments.index') }}" class="mb-4 grid gap-3 ui-panel md:grid-cols-4">
-        <input type="search" name="search" value="{{ request('search') }}" placeholder="Search learner or reference" class="ui-input md:col-span-2">
+        <select name="learner_id" class="ui-input">
+            <option value="">All learners</option>
+            @foreach ($learners as $learner)
+                <option value="{{ $learner->id }}" @selected((string) request('learner_id') === (string) $learner->id)>{{ $learner->full_name }}</option>
+            @endforeach
+        </select>
         <select name="method" class="ui-input">
             <option value="">All methods</option>
             @foreach ($methods as $method)

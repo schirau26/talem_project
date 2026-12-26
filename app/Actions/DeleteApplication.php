@@ -9,6 +9,7 @@ use App\Models\Guardian;
 use App\Models\Invoice;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class DeleteApplication
@@ -18,6 +19,11 @@ class DeleteApplication
      */
     public function handle(Application $application): void
     {
+        $documentPaths = array_values(array_filter([
+            $application->application_form_path,
+            $application->financial_agreement_path,
+        ]));
+
         DB::transaction(function () use ($application): void {
             $application->load(['learner.guardians', 'invoices.allocations.payment']);
 
@@ -59,5 +65,9 @@ class DeleteApplication
                 }
             });
         });
+
+        if ($documentPaths !== []) {
+            Storage::disk('local')->delete($documentPaths);
+        }
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Invoice;
+use App\Models\Learner;
 use App\Models\SchoolClass;
 use App\Support\OutstandingBalanceReport;
 use Carbon\CarbonImmutable;
@@ -38,11 +39,12 @@ class OutstandingBalanceController extends Controller
             'outstandingRows' => $this->paginate($result['outstanding_rows'], $request),
             'academicYears' => AcademicYear::query()->orderByDesc('name')->get(),
             'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->get(),
+            'learners' => Learner::query()->orderBy('surname')->orderBy('first_names')->get(),
         ]);
     }
 
     /**
-     * @return array{month: string|null, academic_year_id: int|null, school_class_id: int|null, search: string|null}
+     * @return array{month: string|null, academic_year_id: int|null, school_class_id: int|null, learner_id: int|null}
      */
     protected function validatedFilters(Request $request): array
     {
@@ -50,7 +52,7 @@ class OutstandingBalanceController extends Controller
             'month' => ['nullable', 'date_format:Y-m'],
             'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
             'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
-            'search' => ['nullable', 'string', 'max:255'],
+            'learner_id' => ['nullable', 'integer', 'exists:learners,id'],
             'export' => ['nullable', 'boolean'],
         ]);
 
@@ -58,7 +60,7 @@ class OutstandingBalanceController extends Controller
             'month' => $validated['month'] ?? null,
             'academic_year_id' => isset($validated['academic_year_id']) ? (int) $validated['academic_year_id'] : null,
             'school_class_id' => isset($validated['school_class_id']) ? (int) $validated['school_class_id'] : null,
-            'search' => $validated['search'] ?? null,
+            'learner_id' => isset($validated['learner_id']) ? (int) $validated['learner_id'] : null,
         ];
     }
 

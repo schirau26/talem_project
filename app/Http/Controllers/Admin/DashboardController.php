@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\ApplicationStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
@@ -40,7 +39,6 @@ class DashboardController extends Controller
             );
 
         $incompleteSchoolListCount = Application::query()
-            ->where('status', ApplicationStatus::Enrolled)
             ->where(function (Builder $query): void {
                 $query->whereDoesntHave('learnerEnrolmentItems')
                     ->orWhereHas('learnerEnrolmentItems', fn (Builder $query) => $query->outstanding());
@@ -56,14 +54,11 @@ class DashboardController extends Controller
 
         return view('admin.dashboard', [
             'applicationCount' => Application::query()->count(),
-            'enrolledCount' => Application::query()->where('status', ApplicationStatus::Enrolled)->count(),
+            'enrolledCount' => Application::query()->count(),
             'learnerCount' => Learner::query()->count(),
             'userCount' => User::query()->count(),
             'collectedThisMonth' => $collectedThisMonth,
             'totalArrears' => $totalArrears,
-            'draftApplicationCount' => Application::query()->where('status', ApplicationStatus::Draft)->count(),
-            'submittedApplicationCount' => Application::query()->where('status', ApplicationStatus::Submitted)->count(),
-            'acceptedApplicationCount' => Application::query()->where('status', ApplicationStatus::Accepted)->count(),
             'incompleteSchoolListCount' => $incompleteSchoolListCount,
             'openInvoiceCount' => Invoice::query()->open()->count(),
             'overdueLearnerCount' => $overdueLearnerCount,

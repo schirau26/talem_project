@@ -9,7 +9,7 @@
             <p class="mt-1 text-sm text-navy/60">{{ $payment->learner?->full_name }} · {{ $payment->paid_on?->format('M j, Y') }}</p>
         </div>
         @if ($payment->isRecorded())
-            <form method="POST" action="{{ route('admin.payments.reverse', $payment) }}" onsubmit="return confirm('Reverse this payment? The amount will stay in history and stop counting toward the balance.')">
+            <form method="POST" action="{{ route('admin.payments.reverse', $payment) }}" data-confirm="Reverse this payment? The amount will stay in history and stop counting toward the balance.">
                 @csrf
                 <button type="submit" class="ui-btn-danger">Reverse payment</button>
             </form>

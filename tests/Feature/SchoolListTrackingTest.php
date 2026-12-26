@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\ApplicationStatus;
 use App\Enums\EnrolmentItemKind;
 use App\Enums\Gender;
 use App\Enums\LearnerEnrolmentItemStatus;
@@ -19,7 +18,7 @@ use Database\Seeders\EnrolmentItemSeeder;
 /**
  * @return array<string, mixed>
  */
-function schoolListApplicationPayload(AcademicYear $academicYear, SchoolClass $schoolClass, Learner $learner, ApplicationStatus $status, bool $isReregistration = false): array
+function schoolListApplicationPayload(AcademicYear $academicYear, SchoolClass $schoolClass, Learner $learner, bool $isReregistration = false): array
 {
     return [
         'learner' => [
@@ -36,7 +35,6 @@ function schoolListApplicationPayload(AcademicYear $academicYear, SchoolClass $s
         'academic_year_id' => $academicYear->id,
         'school_class_id' => $schoolClass->id,
         'is_reregistration' => $isReregistration ? '1' : '0',
-        'status' => $status->value,
         'financial_agreement' => [
             'payment_method' => PaymentMethod::Monthly->value,
             'amount_per_month' => '500.00',
@@ -67,7 +65,7 @@ it('creates an outstanding school list when a girl is newly registered', functio
     ]);
 
     $this->actingAs($admin)
-        ->post('/admin/applications', schoolListApplicationPayload($academicYear, $schoolClass, $learner, ApplicationStatus::Enrolled))
+        ->post('/admin/applications', schoolListApplicationPayload($academicYear, $schoolClass, $learner))
         ->assertRedirect();
 
     $application = Application::query()->first();
@@ -112,7 +110,7 @@ it('starts a re-registration year as outstanding without copying last year', fun
     ]);
 
     $this->actingAs($admin)
-        ->post('/admin/applications', schoolListApplicationPayload($firstYear, $schoolClass, $learner, ApplicationStatus::Enrolled))
+        ->post('/admin/applications', schoolListApplicationPayload($firstYear, $schoolClass, $learner))
         ->assertRedirect();
 
     $firstApplication = Application::query()->where('academic_year_id', $firstYear->id)->first();
@@ -127,7 +125,7 @@ it('starts a re-registration year as outstanding without copying last year', fun
         ->assertRedirect();
 
     $this->actingAs($admin)
-        ->post('/admin/applications', schoolListApplicationPayload($nextYear, $schoolClass, $learner->fresh(), ApplicationStatus::Enrolled, true))
+        ->post('/admin/applications', schoolListApplicationPayload($nextYear, $schoolClass, $learner->fresh(), true))
         ->assertRedirect();
 
     $nextApplication = Application::query()->where('academic_year_id', $nextYear->id)->first();
@@ -145,7 +143,7 @@ it('starts a re-registration year as outstanding without copying last year', fun
     ]);
 });
 
-it('resets the same year list to outstanding when the child is enrolled again', function () {
+it('does not reset the school list when an existing application is saved again', function () {
     $this->seed(EnrolmentItemSeeder::class);
     $admin = User::factory()->create();
     $academicYear = AcademicYear::factory()->current()->create([
@@ -162,7 +160,7 @@ it('resets the same year list to outstanding when the child is enrolled again', 
     ]);
 
     $this->actingAs($admin)
-        ->post('/admin/applications', schoolListApplicationPayload($academicYear, $schoolClass, $learner, ApplicationStatus::Enrolled))
+        ->post('/admin/applications', schoolListApplicationPayload($academicYear, $schoolClass, $learner))
         ->assertRedirect();
 
     $application = Application::query()->first();
@@ -183,28 +181,17 @@ it('resets the same year list to outstanding when the child is enrolled again', 
         ])
         ->assertRedirect();
 
-    $payload = schoolListApplicationPayload($academicYear, $schoolClass, $application->learner, ApplicationStatus::Accepted);
+    $payload = schoolListApplicationPayload($academicYear, $schoolClass, $application->learner);
     $payload['primary_guardian']['id'] = $guardian->id;
 
     $this->actingAs($admin)
         ->put('/admin/applications/'.$application->id, $payload)
         ->assertRedirect();
 
+    expect(LearnerEnrolmentItem::query()->where('application_id', $application->id)->count())->toBe(13);
     $this->assertDatabaseHas('learner_enrolment_items', [
         'id' => $registrationItem->id,
         'status' => LearnerEnrolmentItemStatus::Paid->value,
-    ]);
-
-    $payload['status'] = ApplicationStatus::Enrolled->value;
-
-    $this->actingAs($admin)
-        ->put('/admin/applications/'.$application->id, $payload)
-        ->assertRedirect();
-
-    expect(LearnerEnrolmentItem::query()->where('application_id', $application->id)->count())->toBe(13);
-    expect(LearnerEnrolmentItem::query()->where('application_id', $application->id)->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(13);
-    $this->assertDatabaseMissing('learner_enrolment_items', [
-        'id' => $registrationItem->id,
         'notes' => 'Paid at the office',
     ]);
 });
@@ -226,7 +213,7 @@ it('keeps paid marks when an already enrolled application is saved again', funct
     ]);
 
     $this->actingAs($admin)
-        ->post('/admin/applications', schoolListApplicationPayload($academicYear, $schoolClass, $learner, ApplicationStatus::Enrolled))
+        ->post('/admin/applications', schoolListApplicationPayload($academicYear, $schoolClass, $learner))
         ->assertRedirect();
 
     $application = Application::query()->with('learner')->first();
@@ -245,7 +232,7 @@ it('keeps paid marks when an already enrolled application is saved again', funct
         ])
         ->assertRedirect();
 
-    $payload = schoolListApplicationPayload($academicYear, $schoolClass, $application->learner, ApplicationStatus::Enrolled);
+    $payload = schoolListApplicationPayload($academicYear, $schoolClass, $application->learner);
     $payload['primary_guardian']['id'] = $guardian->id;
     $payload['health_condition'] = 'Good';
 
@@ -374,14 +361,18 @@ it('shows the school list summary on the learner page', function () {
         'learner_id' => $learner->id,
         'application_id' => $application->id,
         'academic_year_id' => $application->academic_year_id,
-        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create()->id,
+        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create([
+            'name' => 'School jersey',
+        ])->id,
         'status' => LearnerEnrolmentItemStatus::Outstanding,
     ]);
     LearnerEnrolmentItem::factory()->paid()->create([
         'learner_id' => $learner->id,
         'application_id' => $application->id,
         'academic_year_id' => $application->academic_year_id,
-        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create()->id,
+        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create([
+            'name' => 'Registration fee',
+        ])->id,
     ]);
 
     $this->actingAs($admin)
@@ -389,6 +380,7 @@ it('shows the school list summary on the learner page', function () {
         ->assertOk()
         ->assertSee('School list')
         ->assertSee('1 / 2 done')
+        ->assertSeeInOrder(['Done', 'Registration fee', 'Not Done', 'School jersey'])
         ->assertSee('Open checklist');
 });
 

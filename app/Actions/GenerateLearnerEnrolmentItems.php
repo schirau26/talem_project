@@ -2,7 +2,6 @@
 
 namespace App\Actions;
 
-use App\Enums\ApplicationStatus;
 use App\Enums\LearnerEnrolmentItemStatus;
 use App\Models\Application;
 use App\Models\EnrolmentItem;
@@ -12,18 +11,14 @@ use Illuminate\Support\Facades\DB;
 class GenerateLearnerEnrolmentItems
 {
     /**
-     * Create or reset a child's school list when an application is enrolled.
+     * Create or reset a child's school list for a saved application.
      *
-     * A first enrolment, or a later re-enrolment, starts every item as outstanding.
-     * Saving an already enrolled application leaves existing paid or received marks unchanged.
+     * A new application starts every item as outstanding.
+     * Saving an existing application leaves existing paid or received marks unchanged.
      */
     public function handle(Application $application, bool $resetExisting = false): void
     {
         $application->loadMissing(['learner', 'academicYear']);
-
-        if ($application->status !== ApplicationStatus::Enrolled) {
-            return;
-        }
 
         if ($application->learner === null || $application->academic_year_id === null) {
             return;
@@ -74,12 +69,11 @@ class GenerateLearnerEnrolmentItems
     }
 
     /**
-     * Create missing outstanding lists for enrolled children who do not have one yet.
+     * Create missing outstanding lists for applications that do not have one yet.
      */
-    public function ensureForEnrolledApplications(): void
+    public function ensureForApplications(): void
     {
         Application::query()
-            ->where('status', ApplicationStatus::Enrolled)
             ->whereDoesntHave('learnerEnrolmentItems')
             ->with(['learner', 'academicYear'])
             ->orderBy('id')

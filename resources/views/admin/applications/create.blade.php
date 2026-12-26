@@ -8,7 +8,7 @@
         <p class="mt-1 text-sm text-navy/60">Capture the 2027 application form.</p>
     </div>
 
-    <form method="POST" action="{{ route('admin.applications.store') }}" class="flex flex-col gap-6">
+    <form method="POST" action="{{ route('admin.applications.store') }}" enctype="multipart/form-data" class="flex flex-col gap-6">
         @csrf
         @include('admin.applications._form')
         <div class="flex gap-3">
