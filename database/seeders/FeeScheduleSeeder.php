@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\PaymentMethod;
 use App\Models\AcademicYear;
 use App\Models\FeeSchedule;
 use Illuminate\Database\Seeder;
@@ -10,7 +9,7 @@ use Illuminate\Database\Seeder;
 class FeeScheduleSeeder extends Seeder
 {
     /**
-     * Seed the default fee list for the current academic year.
+     * Seed the due day for the current academic year.
      */
     public function run(): void
     {
@@ -21,19 +20,13 @@ class FeeScheduleSeeder extends Seeder
             return;
         }
 
-        foreach (PaymentMethod::cases() as $paymentMethod) {
-            FeeSchedule::query()->updateOrCreate(
-                [
-                    'academic_year_id' => $academicYear->id,
-                    'school_class_id' => null,
-                    'payment_method' => $paymentMethod,
-                ],
-                [
-                    'amount' => $paymentMethod->defaultAmount(),
-                    'due_day' => 5,
-                    'is_active' => true,
-                ],
-            );
-        }
+        FeeSchedule::query()->updateOrCreate(
+            [
+                'academic_year_id' => $academicYear->id,
+            ],
+            [
+                'due_day' => 5,
+            ],
+        );
     }
 }

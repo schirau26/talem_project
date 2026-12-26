@@ -11,7 +11,6 @@ use App\Http\Requests\StoreApplicationRequest;
 use App\Http\Requests\UpdateApplicationRequest;
 use App\Models\AcademicYear;
 use App\Models\Application;
-use App\Models\FeeSchedule;
 use App\Models\FinancialAgreement;
 use App\Models\Guardian;
 use App\Models\Learner;
@@ -154,12 +153,6 @@ class ApplicationController extends Controller
             'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->get(),
             'genders' => Gender::cases(),
             'paymentMethods' => PaymentMethod::cases(),
-            'feeScheduleAmounts' => FeeSchedule::query()
-                ->where('is_active', true)
-                ->get()
-                ->mapWithKeys(fn (FeeSchedule $feeSchedule): array => [
-                    $feeSchedule->academic_year_id.':'.($feeSchedule->school_class_id ?? '').':'.$feeSchedule->payment_method->value => $feeSchedule->amount,
-                ]),
             'currentAcademicYearId' => AcademicYear::query()->where('is_current', true)->value('id'),
             'learners' => Learner::query()
                 ->with('guardians')

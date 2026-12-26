@@ -5,6 +5,7 @@ use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Models\AcademicYear;
 use App\Models\Application;
+use App\Models\FeeSchedule;
 use App\Models\Invoice;
 use App\Models\Learner;
 use App\Models\SchoolClass;
@@ -78,6 +79,33 @@ it('creates three term invoices when a full-term learner is enrolled', function 
         'description' => 'Term 1 2027 fee',
         'amount' => '2000.00',
     ]);
+});
+
+it('uses the academic year fee schedule due day when creating invoices', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $schoolClass = SchoolClass::factory()->create();
+    FeeSchedule::factory()->create([
+        'academic_year_id' => $academicYear->id,
+        'due_day' => 10,
+    ]);
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', enrolledApplicationPayload($academicYear, $schoolClass, PaymentMethod::Monthly, '500.00'))
+        ->assertRedirect();
+
+    $application = Application::query()->first();
+    $invoice = Invoice::query()
+        ->where('application_id', $application->id)
+        ->where('description', 'January 2027 monthly fee')
+        ->first();
+
+    expect($invoice)->not->toBeNull();
+    expect($invoice->due_on->toDateString())->toBe('2027-01-10');
 });
 
 it('does not duplicate invoices when an enrolled application is saved again', function () {

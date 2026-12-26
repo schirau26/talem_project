@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['name', 'starts_on', 'ends_on', 'is_current'])]
 class AcademicYear extends Model
@@ -31,9 +32,9 @@ class AcademicYear extends Model
         return $this->hasMany(Application::class);
     }
 
-    public function feeSchedules(): HasMany
+    public function feeSchedule(): HasOne
     {
-        return $this->hasMany(FeeSchedule::class);
+        return $this->hasOne(FeeSchedule::class);
     }
 
     public function invoices(): HasMany

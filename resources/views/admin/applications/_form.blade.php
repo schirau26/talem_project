@@ -188,7 +188,7 @@
         <div class="mt-4 grid gap-4 md:grid-cols-2">
             <label class="flex flex-col gap-1 text-sm">
                 <span>Academic year</span>
-                <select name="academic_year_id" required data-academic-year class="ui-input">
+                <select name="academic_year_id" required class="ui-input">
                     <option value="">Select an option</option>
                     @foreach ($academicYears as $academicYear)
                         <option value="{{ $academicYear->id }}" @selected((string) old('academic_year_id', data_get($form, 'academic_year_id', $currentAcademicYearId)) === (string) $academicYear->id)>{{ $academicYear->name }}</option>
@@ -197,7 +197,7 @@
             </label>
             <label class="flex flex-col gap-1 text-sm">
                 <span>Class enrolment</span>
-                <select name="school_class_id" required data-school-class class="ui-input">
+                <select name="school_class_id" required class="ui-input">
                     <option value="">Select an option</option>
                     @foreach ($schoolClasses as $schoolClass)
                         <option value="{{ $schoolClass->id }}" @selected((string) old('school_class_id', data_get($form, 'school_class_id')) === (string) $schoolClass->id)>{{ $schoolClass->name }}</option>
@@ -222,7 +222,7 @@
         <div class="mt-4 grid gap-4 md:grid-cols-2">
             <label class="flex flex-col gap-1 text-sm">
                 <span>Payment method</span>
-                <select name="financial_agreement[payment_method]" required data-payment-method data-fee-amounts='@json($feeScheduleAmounts ?? [])' class="ui-input">
+                <select name="financial_agreement[payment_method]" required data-payment-method class="ui-input">
                     @foreach ($paymentMethods as $paymentMethod)
                         <option value="{{ $paymentMethod->value }}" data-amount="{{ $paymentMethod->defaultAmount() }}" @selected(old('financial_agreement.payment_method', data_get($form, 'financial_agreement.payment_method', 'monthly')) === $paymentMethod->value)>{{ $paymentMethod->getLabel() }}</option>
                     @endforeach

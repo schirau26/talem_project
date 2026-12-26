@@ -27,7 +27,7 @@ class AcademicYearSeeder extends Seeder
             ->where('name', '!=', '2026')
             ->whereDoesntHave('applications')
             ->whereDoesntHave('invoices')
-            ->whereDoesntHave('feeSchedules')
+            ->whereDoesntHave('feeSchedule')
             ->delete();
     }
 }

@@ -35,11 +35,7 @@ class GenerateLearnerInvoices
 
         $paymentMethod = $agreement->payment_method ?? PaymentMethod::Monthly;
         $amount = $agreement->amount_per_month ?? $paymentMethod->defaultAmount();
-        $schedule = FeeSchedule::matching(
-            $application->academic_year_id,
-            $application->school_class_id,
-            $paymentMethod,
-        );
+        $schedule = FeeSchedule::forAcademicYear($application->academic_year_id);
         $dueDay = $schedule?->due_day;
 
         $periods = $paymentMethod === PaymentMethod::FullTerm

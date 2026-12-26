@@ -189,24 +189,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const paymentMethod = document.querySelector('[data-payment-method]');
     const paymentAmount = document.querySelector('[data-payment-amount]');
-    const academicYear = document.querySelector('[data-academic-year]');
-    const schoolClass = document.querySelector('[data-school-class]');
 
     const scheduledAmount = () => {
         if (! paymentMethod) {
             return null;
         }
 
-        const amounts = JSON.parse(paymentMethod.dataset.feeAmounts || '{}');
-        const yearId = academicYear?.value ?? '';
-        const classId = schoolClass?.value ?? '';
-        const method = paymentMethod.value;
         const selectedOption = paymentMethod.options[paymentMethod.selectedIndex];
 
-        return amounts[`${yearId}:${classId}:${method}`]
-            || amounts[`${yearId}::${method}`]
-            || selectedOption?.dataset.amount
-            || null;
+        return selectedOption?.dataset.amount || null;
     };
 
     const fillScheduledAmount = () => {
@@ -219,8 +210,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (paymentMethod && paymentAmount) {
         paymentMethod.addEventListener('change', fillScheduledAmount);
-        academicYear?.addEventListener('change', fillScheduledAmount);
-        schoolClass?.addEventListener('change', fillScheduledAmount);
     }
 
     const setFieldValue = (name, value) => {

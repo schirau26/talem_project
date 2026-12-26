@@ -28,9 +28,4 @@ class SchoolClass extends Model
     {
         return $this->hasMany(Application::class);
     }
-
-    public function feeSchedules(): HasMany
-    {
-        return $this->hasMany(FeeSchedule::class);
-    }
 }
