@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\ApplicationStatus;
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,10 +19,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'is_reregistration',
     'health_condition',
     'emergency_transport_allowed',
-    'status',
     'declaration_accepted',
     'signed_on',
     'signed_by_guardian_id',
+    'application_form_path',
+    'financial_agreement_path',
 ])]
 class Application extends Model
 {
@@ -34,7 +34,6 @@ class Application extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'status' => 'draft',
         'is_reregistration' => false,
         'declaration_accepted' => false,
     ];
@@ -48,7 +47,6 @@ class Application extends Model
             'starts_on' => 'date',
             'is_reregistration' => 'boolean',
             'emergency_transport_allowed' => 'boolean',
-            'status' => ApplicationStatus::class,
             'declaration_accepted' => 'boolean',
             'signed_on' => 'date',
         ];

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['first_names', 'surname', 'date_of_birth', 'gender', 'nationality', 'home_language'])]
+#[Fillable(['first_names', 'surname', 'date_of_birth', 'gender', 'nationality', 'home_language', 'passport_photo_path'])]
 class Learner extends Model
 {
     /** @use HasFactory<LearnerFactory> */
@@ -57,6 +57,21 @@ class Learner extends Model
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
+    }
+
+    /**
+     * Prefer the current academic year's application, then the latest year on file.
+     */
+    public function currentApplication(): ?Application
+    {
+        $this->loadMissing(['applications.academicYear', 'applications.schoolClass']);
+
+        $applications = $this->applications
+            ->sortByDesc(fn (Application $application): string => (string) ($application->academicYear?->name ?? ''));
+
+        return $applications->first(
+            fn (Application $application): bool => (bool) $application->academicYear?->is_current,
+        ) ?? $applications->first();
     }
 
     public function invoices(): HasMany

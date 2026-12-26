@@ -1,4 +1,192 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const errorPopupDurationMs = 5000;
+
+    const startErrorPopup = (popup) => {
+        const bar = popup.querySelector('[data-error-popup-bar]');
+        let closeTimer = null;
+
+        const closePopup = () => {
+            if (closeTimer) {
+                window.clearTimeout(closeTimer);
+            }
+
+            popup.remove();
+        };
+
+        popup.querySelector('[data-error-popup-close]')?.addEventListener('click', closePopup);
+
+        if (bar) {
+            window.requestAnimationFrame(() => {
+                bar.classList.add('is-running');
+            });
+        }
+
+        closeTimer = window.setTimeout(closePopup, errorPopupDurationMs);
+    };
+
+    const showErrorPopup = (messages) => {
+        const template = document.querySelector('[data-error-popup-template]');
+
+        if (! template || messages.length === 0) {
+            return;
+        }
+
+        document.querySelector('[data-error-popup]')?.remove();
+
+        const popup = template.content.firstElementChild.cloneNode(true);
+        const list = popup.querySelector('[data-error-popup-messages]');
+
+        messages.forEach((message) => {
+            const item = document.createElement('li');
+            item.textContent = message;
+            list?.appendChild(item);
+        });
+
+        document.body.appendChild(popup);
+        startErrorPopup(popup);
+    };
+
+    document.querySelectorAll('[data-error-popup-open]').forEach((popup) => {
+        startErrorPopup(popup);
+    });
+
+    const fieldLabel = (field) => {
+        const labelledBy = field.getAttribute('aria-label');
+        const wrappingLabel = field.closest('label')?.querySelector('span')?.textContent?.trim();
+        const section = field.closest('section')?.querySelector('h2')?.textContent?.trim();
+        const label = labelledBy || wrappingLabel || field.name || 'This field';
+
+        return section ? `${section}: ${label}` : label;
+    };
+
+    const fieldErrorMessage = (field) => {
+        const label = fieldLabel(field);
+
+        if (field.validity.valueMissing) {
+            return `${label} is required.`;
+        }
+
+        if (field.validity.typeMismatch && field.type === 'email') {
+            return 'Enter a valid email address.';
+        }
+
+        if (field.validity.rangeOverflow || field.validity.rangeUnderflow) {
+            return field.validationMessage || `${label} is outside the allowed range.`;
+        }
+
+        return field.validationMessage || `${label} is invalid.`;
+    };
+
+    const formErrorMessages = (form) => {
+        const messages = [];
+
+        form.querySelectorAll('input, select, textarea').forEach((field) => {
+            if (field.disabled || field.type === 'hidden' || field.type === 'submit' || field.type === 'button') {
+                return;
+            }
+
+            if (! field.checkValidity()) {
+                messages.push(fieldErrorMessage(field));
+            }
+        });
+
+        form.querySelectorAll('input[type="file"][data-max-kilobytes]').forEach((input) => {
+            const maxKilobytes = Number(input.dataset.maxKilobytes);
+            const selectedFile = input.files?.[0];
+
+            if (! selectedFile || ! maxKilobytes) {
+                return;
+            }
+
+            if (selectedFile.size > maxKilobytes * 1024) {
+                const fileLabel = input.dataset.fileLabel || 'file';
+                const maxMegabytes = maxKilobytes / 1024;
+
+                messages.push(`The ${fileLabel} must be ${maxMegabytes} MB or smaller.`);
+            }
+        });
+
+        return [...new Set(messages)];
+    };
+
+    let pendingConfirmForm = null;
+
+    const closeConfirmPopup = () => {
+        document.querySelector('[data-confirm-popup]')?.remove();
+        pendingConfirmForm = null;
+    };
+
+    const showConfirmPopup = (form) => {
+        const template = document.querySelector('[data-confirm-popup-template]');
+        const message = form.dataset.confirm;
+
+        if (! template || ! message) {
+            return;
+        }
+
+        closeConfirmPopup();
+        document.querySelector('[data-error-popup]')?.remove();
+
+        const popup = template.content.firstElementChild.cloneNode(true);
+        const messageElement = popup.querySelector('[data-confirm-popup-message]');
+
+        if (messageElement) {
+            messageElement.textContent = message;
+        }
+
+        pendingConfirmForm = form;
+        document.body.appendChild(popup);
+
+        popup.querySelectorAll('[data-confirm-popup-cancel]').forEach((button) => {
+            button.addEventListener('click', closeConfirmPopup);
+        });
+
+        popup.querySelector('[data-confirm-popup-accept]')?.addEventListener('click', () => {
+            const confirmedForm = pendingConfirmForm;
+
+            closeConfirmPopup();
+
+            if (! confirmedForm) {
+                return;
+            }
+
+            confirmedForm.dataset.confirmed = 'true';
+            confirmedForm.requestSubmit();
+        });
+
+        popup.querySelector('[data-confirm-popup-accept]')?.focus();
+    };
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && document.querySelector('[data-confirm-popup]')) {
+            closeConfirmPopup();
+        }
+    });
+
+    document.querySelectorAll('form').forEach((form) => {
+        form.noValidate = true;
+
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.confirm && form.dataset.confirmed !== 'true') {
+                if (document.querySelector('[data-confirm-popup-template]')) {
+                    event.preventDefault();
+                    showConfirmPopup(form);
+
+                    return;
+                }
+            }
+
+            delete form.dataset.confirmed;
+
+            const messages = formErrorMessages(form);
+
+            if (messages.length > 0) {
+                event.preventDefault();
+                showErrorPopup(messages);
+            }
+        });
+    });
+
     const paymentMethod = document.querySelector('[data-payment-method]');
     const paymentAmount = document.querySelector('[data-payment-amount]');
     const academicYear = document.querySelector('[data-academic-year]');
@@ -148,6 +336,35 @@ document.addEventListener('DOMContentLoaded', () => {
             button.setAttribute('aria-expanded', expanded ? 'false' : 'true');
             panel?.classList.toggle('hidden', expanded);
             chevron?.classList.toggle('rotate-180', ! expanded);
+        });
+    });
+
+    document.querySelectorAll('[data-row-href]').forEach((row) => {
+        const openRow = () => {
+            const href = row.dataset.rowHref;
+
+            if (href) {
+                window.location.href = href;
+            }
+        };
+
+        row.addEventListener('click', (event) => {
+            if (event.target.closest('a, button')) {
+                return;
+            }
+
+            openRow();
+        });
+
+        row.addEventListener('keydown', (event) => {
+            if (event.target.closest('a, button')) {
+                return;
+            }
+
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openRow();
+            }
         });
     });
 

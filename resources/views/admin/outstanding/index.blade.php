@@ -33,7 +33,12 @@
         </label>
         <label class="flex flex-col gap-1 text-sm">
             <span>Learner</span>
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Search learner name" class="ui-input">
+            <select name="learner_id" class="ui-input">
+                <option value="">All learners</option>
+                @foreach ($learners as $learner)
+                    <option value="{{ $learner->id }}" @selected((string) request('learner_id') === (string) $learner->id)>{{ $learner->full_name }}</option>
+                @endforeach
+            </select>
         </label>
         <div class="flex gap-3 md:col-span-4">
             <button type="submit" class="ui-btn-primary">Show outstanding</button>

@@ -64,7 +64,7 @@ it('excludes future invoices from outstanding totals and the month list', functi
         ->assertDontSee('750.00');
 });
 
-it('shows a searched learner with zero started bills', function () {
+it('shows a selected learner with zero started bills', function () {
     $this->travelTo('2026-12-24');
     $admin = User::factory()->create();
     $learner = Learner::factory()->create([
@@ -93,7 +93,7 @@ it('shows a searched learner with zero started bills', function () {
     ]);
 
     $this->actingAs($admin)
-        ->get('/admin/outstanding?search=Anna')
+        ->get('/admin/outstanding?learner_id='.$learner->id)
         ->assertOk()
         ->assertSee('Anna Shilongo')
         ->assertSee('Bills for this learner through the selected month.')
@@ -269,7 +269,7 @@ it('lists unpaid and partial learners and hides fully paid learners', function (
         'learner_id' => $paidLearner->id,
         'application_id' => $paidApplication->id,
         'academic_year_id' => $academicYear->id,
-        'description' => 'January 2027 monthly fee',
+        'description' => 'Cara January 2027 monthly fee',
         'amount' => '500.00',
         'due_on' => '2027-01-05',
         'period_start' => '2027-01-01',
@@ -292,7 +292,7 @@ it('lists unpaid and partial learners and hides fully paid learners', function (
         ->assertSee('Anna Shilongo')
         ->assertSee('Ben Amutenya')
         ->assertSee('300.00')
-        ->assertDontSee('Cara Nghipandulwa');
+        ->assertDontSee('Cara January 2027 monthly fee');
 });
 
 it('changes totals when a class is selected', function () {
@@ -338,6 +338,7 @@ it('changes totals when a class is selected', function () {
         'learner_id' => $gradeTwoLearner->id,
         'application_id' => $gradeTwoApplication->id,
         'academic_year_id' => $academicYear->id,
+        'description' => 'Ben January 2027 monthly fee',
         'amount' => '800.00',
         'due_on' => '2027-01-05',
         'period_start' => '2027-01-01',
@@ -351,10 +352,10 @@ it('changes totals when a class is selected', function () {
         ->assertSee('N$ 500.00')
         ->assertSee('N$ 1300.00')
         ->assertSee('Anna Shilongo')
-        ->assertDontSee('Ben Amutenya');
+        ->assertDontSee('Ben January 2027 monthly fee');
 });
 
-it('shows a searched learner outstanding amount', function () {
+it('shows a selected learner outstanding amount', function () {
     $this->travelTo('2027-01-20');
     $admin = User::factory()->create();
     $academicYear = AcademicYear::factory()->current()->create([
@@ -396,6 +397,7 @@ it('shows a searched learner outstanding amount', function () {
         'learner_id' => $ben->id,
         'application_id' => $benApplication->id,
         'academic_year_id' => $academicYear->id,
+        'description' => 'Ben January 2027 monthly fee',
         'amount' => '800.00',
         'due_on' => '2027-01-05',
         'period_start' => '2027-01-01',
@@ -403,12 +405,12 @@ it('shows a searched learner outstanding amount', function () {
     ]);
 
     $this->actingAs($admin)
-        ->get('/admin/outstanding?search=Anna')
+        ->get('/admin/outstanding?learner_id='.$anna->id)
         ->assertOk()
         ->assertSee('Anna Shilongo')
         ->assertSee('N$ 500.00')
         ->assertSee('N$ 1300.00')
-        ->assertDontSee('Ben Amutenya');
+        ->assertDontSee('Ben January 2027 monthly fee');
 });
 
 it('shows school generated collected outstanding and collection rate', function () {
@@ -514,12 +516,16 @@ it('rejects an invalid month format', function () {
         ]);
 });
 
-it('escapes a searched learner name in the outstanding filter', function () {
+it('escapes a learner name in the outstanding filter', function () {
     $this->travelTo('2027-01-20');
     $admin = User::factory()->create();
+    Learner::factory()->create([
+        'first_names' => "<script>alert('xss')</script>",
+        'surname' => 'Shilongo',
+    ]);
 
     $this->actingAs($admin)
-        ->get('/admin/outstanding?search='.urlencode("<script>alert('xss')</script>"))
+        ->get('/admin/outstanding')
         ->assertOk()
         ->assertSee('&lt;script&gt;alert(&#039;xss&#039;)&lt;/script&gt;', false)
         ->assertDontSee("<script>alert('xss')</script>", false);

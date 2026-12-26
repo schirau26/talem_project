@@ -10,5 +10,7 @@
     </head>
     <body class="min-h-screen bg-canvas text-navy antialiased">
         @yield('content')
+        <x-error-popup />
+        <x-confirm-popup />
     </body>
 </html>

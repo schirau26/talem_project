@@ -8,7 +8,7 @@
         <div class="flex gap-3">
             <a href="{{ route('admin.users.edit', $user) }}" class="ui-btn-primary">Edit</a>
             @can('delete', $user)
-                <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this user?')">
+                <form method="POST" action="{{ route('admin.users.destroy', $user) }}" data-confirm="Delete this user?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="ui-btn-danger">Delete</button>

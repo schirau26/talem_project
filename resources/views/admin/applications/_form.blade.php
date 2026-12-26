@@ -214,14 +214,6 @@
                     <span>Re-registration</span>
                 </label>
             @endif
-            <label class="flex flex-col gap-1 text-sm">
-                <span>Status</span>
-                <select name="status" required class="ui-input">
-                    @foreach ($statuses as $status)
-                        <option value="{{ $status->value }}" @selected(old('status', data_get($form, 'status', 'draft')) === $status->value)>{{ $status->getLabel() }}</option>
-                    @endforeach
-                </select>
-            </label>
         </div>
     </section>
 
@@ -257,6 +249,27 @@
             <label class="flex flex-col gap-1 text-sm">
                 <span>Date signed</span>
                 <input type="date" name="signed_on" value="{{ old('signed_on', data_get($form, 'signed_on')) }}" class="ui-input">
+            </label>
+        </div>
+    </section>
+
+    <section class="ui-panel">
+        <h2 class="font-display text-lg font-bold">Attachments</h2>
+        <p class="mt-1 text-sm text-navy/60">Optional. Upload the signed PDFs.</p>
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <label class="flex flex-col gap-1 text-sm">
+                <span>Signed application form (PDF)</span>
+                <input type="file" name="application_form" accept="application/pdf" class="ui-input" data-max-kilobytes="10240" data-file-label="signed application form">
+                @if ($isEditing && filled($application->application_form_path))
+                    <a href="{{ route('admin.applications.documents.application-form', $application) }}" class="ui-link">Download current application form</a>
+                @endif
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+                <span>Signed finance agreement (PDF)</span>
+                <input type="file" name="financial_agreement_document" accept="application/pdf" class="ui-input" data-max-kilobytes="10240" data-file-label="signed finance agreement">
+                @if ($isEditing && filled($application->financial_agreement_path))
+                    <a href="{{ route('admin.applications.documents.financial-agreement', $application) }}" class="ui-link">Download current finance agreement</a>
+                @endif
             </label>
         </div>
     </section>

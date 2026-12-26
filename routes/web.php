@@ -1,19 +1,19 @@
 <?php
 
-use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EnrolmentItemController;
 use App\Http\Controllers\Admin\FeeScheduleController;
 use App\Http\Controllers\Admin\FinanceReportController;
-use App\Http\Controllers\Admin\GuardianController;
 use App\Http\Controllers\Admin\InvoiceController;
-use App\Http\Controllers\Admin\LearnerController;
 use App\Http\Controllers\Admin\OutstandingBalanceController;
 use App\Http\Controllers\Admin\PaymentController;
-use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SchoolListController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admission\ApplicationController;
+use App\Http\Controllers\Admission\GuardianController;
+use App\Http\Controllers\Admission\LearnerController;
+use App\Http\Controllers\Admission\SchoolClassController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,7 +31,13 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::resource('applications', ApplicationController::class);
+    Route::get('/applications/{application}/documents/application-form', [ApplicationController::class, 'downloadApplicationForm'])
+        ->name('applications.documents.application-form');
+    Route::get('/applications/{application}/documents/financial-agreement', [ApplicationController::class, 'downloadFinancialAgreement'])
+        ->name('applications.documents.financial-agreement');
     Route::resource('learners', LearnerController::class)->except(['create', 'store']);
+    Route::get('/learners/{learner}/passport-photo', [LearnerController::class, 'passportPhoto'])
+        ->name('learners.passport-photo');
     Route::resource('guardians', GuardianController::class)->except(['create', 'store']);
     Route::resource('school-classes', SchoolClassController::class);
     Route::get('/school-lists', [SchoolListController::class, 'index'])->name('school-lists.index');

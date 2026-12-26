@@ -2,15 +2,17 @@
 
 namespace App\Actions;
 
-use App\Enums\ApplicationStatus;
 use App\Enums\PaymentMethod;
 use App\Models\AcademicYear;
 use App\Models\Application;
 use App\Models\Guardian;
 use App\Models\Learner;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class SaveApplication
 {
@@ -37,6 +39,8 @@ class SaveApplication
 
             $this->ensureLearnerIsUniqueForYear($learner, $academicYear, $application);
 
+            $isNewApplication = $application === null;
+
             $applicationData = [
                 'learner_id' => $learner->id,
                 'academic_year_id' => $academicYear->id,
@@ -45,15 +49,12 @@ class SaveApplication
                 'is_reregistration' => (bool) ($data['is_reregistration'] ?? false),
                 'health_condition' => $data['health_condition'] ?? null,
                 'emergency_transport_allowed' => $data['emergency_transport_allowed'] ?? null,
-                'status' => $data['status'] ?? ApplicationStatus::Draft,
                 'declaration_accepted' => (bool) ($data['declaration_accepted'] ?? false),
                 'signed_on' => $data['signed_on'] ?? null,
                 'signed_by_guardian_id' => $primaryGuardian->id,
             ];
 
-            $wasEnrolled = $application?->status === ApplicationStatus::Enrolled;
-
-            if ($application === null) {
+            if ($isNewApplication) {
                 $applicationData['application_number'] = Application::nextNumber($academicYear);
                 $application = Application::query()->create($applicationData);
             } else {
@@ -61,13 +62,11 @@ class SaveApplication
             }
 
             $this->saveFinancialAgreement($application, $data['financial_agreement'] ?? [], $primaryGuardian);
+            $this->saveDocuments($application, $data);
 
             $application->refresh();
             $this->generateLearnerInvoices->handle($application);
-            $this->generateLearnerEnrolmentItems->handle(
-                $application,
-                $application->status === ApplicationStatus::Enrolled && ! $wasEnrolled,
-            );
+            $this->generateLearnerEnrolmentItems->handle($application, $isNewApplication);
 
             return $application->refresh();
         });
@@ -200,5 +199,58 @@ class SaveApplication
                 'signed_on' => $data['signed_on'] ?? $application->signed_on,
             ],
         );
+    }
+
+    /**
+     * Store newly uploaded PDFs and keep the existing files when no replacement is sent.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function saveDocuments(Application $application, array $data): void
+    {
+        $updates = [];
+
+        $applicationFormPath = $this->storeDocument(
+            $application,
+            $data['application_form'] ?? null,
+            $application->application_form_path,
+        );
+
+        if ($applicationFormPath !== $application->application_form_path) {
+            $updates['application_form_path'] = $applicationFormPath;
+        }
+
+        $financialAgreementPath = $this->storeDocument(
+            $application,
+            $data['financial_agreement_document'] ?? null,
+            $application->financial_agreement_path,
+        );
+
+        if ($financialAgreementPath !== $application->financial_agreement_path) {
+            $updates['financial_agreement_path'] = $financialAgreementPath;
+        }
+
+        if ($updates !== []) {
+            $application->update($updates);
+        }
+    }
+
+    protected function storeDocument(Application $application, mixed $file, ?string $existingPath): ?string
+    {
+        if (! $file instanceof UploadedFile) {
+            return $existingPath;
+        }
+
+        $storedPath = $file->store('applications/'.$application->id, 'local');
+
+        if ($storedPath === false) {
+            throw new RuntimeException('The uploaded PDF could not be stored.');
+        }
+
+        if (filled($existingPath) && $existingPath !== $storedPath) {
+            Storage::disk('local')->delete($existingPath);
+        }
+
+        return $storedPath;
     }
 }

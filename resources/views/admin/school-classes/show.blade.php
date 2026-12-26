@@ -7,7 +7,7 @@
         <h1 class="font-display text-2xl font-bold">{{ $schoolClass->name }}</h1>
         <div class="flex gap-3">
             <a href="{{ route('admin.school-classes.edit', $schoolClass) }}" class="ui-btn-primary">Edit</a>
-            <form method="POST" action="{{ route('admin.school-classes.destroy', $schoolClass) }}" onsubmit="return confirm('Delete this school class?')">
+            <form method="POST" action="{{ route('admin.school-classes.destroy', $schoolClass) }}" data-confirm="Delete this school class?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="ui-btn-danger">Delete</button>

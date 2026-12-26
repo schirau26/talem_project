@@ -11,7 +11,7 @@
         <a href="{{ route('admin.applications.show', $application) }}" class="ui-btn-secondary">View</a>
     </div>
 
-    <form method="POST" action="{{ route('admin.applications.update', $application) }}" class="flex flex-col gap-6">
+    <form method="POST" action="{{ route('admin.applications.update', $application) }}" enctype="multipart/form-data" class="flex flex-col gap-6">
         @csrf
         @method('PUT')
         @include('admin.applications._form')

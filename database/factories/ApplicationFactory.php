@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\ApplicationStatus;
 use App\Models\AcademicYear;
 use App\Models\Application;
 use App\Models\Learner;
@@ -30,7 +29,6 @@ class ApplicationFactory extends Factory
             'is_reregistration' => false,
             'health_condition' => fake()->optional()->sentence(),
             'emergency_transport_allowed' => true,
-            'status' => ApplicationStatus::Draft,
             'declaration_accepted' => false,
             'signed_on' => null,
             'signed_by_guardian_id' => null,
@@ -40,7 +38,6 @@ class ApplicationFactory extends Factory
     public function enrolled(): static
     {
         return $this->state(fn (array $attributes): array => [
-            'status' => ApplicationStatus::Enrolled,
             'declaration_accepted' => true,
         ]);
     }

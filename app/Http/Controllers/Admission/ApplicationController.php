@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admission;
 
 use App\Actions\DeleteApplication;
 use App\Actions\SaveApplication;
-use App\Enums\ApplicationStatus;
 use App\Enums\Gender;
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
@@ -13,13 +12,17 @@ use App\Http\Requests\UpdateApplicationRequest;
 use App\Models\AcademicYear;
 use App\Models\Application;
 use App\Models\FeeSchedule;
+use App\Models\FinancialAgreement;
 use App\Models\Guardian;
 use App\Models\Learner;
 use App\Models\SchoolClass;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicationController extends Controller
 {
@@ -27,32 +30,27 @@ class ApplicationController extends Controller
     {
         $this->authorize('viewAny', Application::class);
 
+        $requestedSort = $request->string('sort')->toString();
+        $sort = $this->applicationSortColumn($requestedSort);
+        $direction = in_array($requestedSort, $this->applicationSortableColumns(), true)
+            ? $this->applicationSortDirection($request)
+            : 'desc';
+
         $applications = Application::query()
             ->with(['learner', 'academicYear', 'schoolClass', 'financialAgreement'])
-            ->when($request->filled('search'), function ($query) use ($request): void {
-                $search = $request->string('search')->toString();
-
-                $query->where(function ($query) use ($search): void {
-                    $query->where('application_number', 'like', '%'.$search.'%')
-                        ->orWhereHas('learner', function ($query) use ($search): void {
-                            $query->where('first_names', 'like', '%'.$search.'%')
-                                ->orWhere('surname', 'like', '%'.$search.'%');
-                        });
-                });
-            })
-            ->when($request->filled('academic_year_id'), fn ($query) => $query->where('academic_year_id', $request->integer('academic_year_id')))
-            ->when($request->filled('school_class_id'), fn ($query) => $query->where('school_class_id', $request->integer('school_class_id')))
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
-            ->latest()
-            ->orderByDesc('id')
+            ->tap(fn (Builder $query) => $this->applyApplicationFilters($query, $request))
+            ->tap(fn (Builder $query) => $this->applyApplicationSort($query, $sort, $direction))
             ->paginate(10)
             ->withQueryString();
 
         return view('admin.applications.index', [
             'applications' => $applications,
+            'learnerOptions' => Learner::query()->orderBy('surname')->orderBy('first_names')->get(),
             'academicYears' => AcademicYear::query()->orderByDesc('name')->get(),
-            'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->get(),
-            'statuses' => ApplicationStatus::cases(),
+            'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'paymentMethods' => PaymentMethod::cases(),
+            'sort' => $sort,
+            'direction' => $direction,
         ]);
     }
 
@@ -82,8 +80,6 @@ class ApplicationController extends Controller
             'schoolClass',
             'financialAgreement',
             'signedByGuardian',
-            'invoices.allocations.payment',
-            'learner.payments',
         ]);
 
         return view('admin.applications.show', [
@@ -130,6 +126,24 @@ class ApplicationController extends Controller
             ->with('status', 'Application deleted.');
     }
 
+    public function downloadApplicationForm(Application $application): StreamedResponse
+    {
+        return $this->downloadDocument(
+            $application,
+            $application->application_form_path,
+            $application->application_number.'-application-form.pdf',
+        );
+    }
+
+    public function downloadFinancialAgreement(Application $application): StreamedResponse
+    {
+        return $this->downloadDocument(
+            $application,
+            $application->financial_agreement_path,
+            $application->application_number.'-financial-agreement.pdf',
+        );
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -139,7 +153,6 @@ class ApplicationController extends Controller
             'academicYears' => AcademicYear::query()->orderByDesc('name')->get(),
             'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->get(),
             'genders' => Gender::cases(),
-            'statuses' => ApplicationStatus::cases(),
             'paymentMethods' => PaymentMethod::cases(),
             'feeScheduleAmounts' => FeeSchedule::query()
                 ->where('is_active', true)
@@ -193,7 +206,6 @@ class ApplicationController extends Controller
             'school_class_id' => $application->school_class_id,
             'starts_on' => $application->starts_on?->toDateString(),
             'is_reregistration' => $application->is_reregistration,
-            'status' => $application->status?->value,
             'financial_agreement' => [
                 'payment_method' => $application->financialAgreement?->payment_method?->value,
                 'amount_per_month' => $application->financialAgreement?->amount_per_month,
@@ -221,5 +233,96 @@ class ApplicationController extends Controller
             'cell_number' => $guardian->cell_number,
             'relationship' => $guardian->pivot?->relationship,
         ];
+    }
+
+    /**
+     * Limit the applications table by the learner dropdown and each column filter.
+     *
+     * @param  Builder<Application>  $query
+     */
+    protected function applyApplicationFilters(Builder $query, Request $request): void
+    {
+        $query
+            ->when($request->filled('learner_id'), fn (Builder $query) => $query->where('learner_id', $request->integer('learner_id')))
+            ->when($request->filled('application_number'), fn (Builder $query) => $query->where('application_number', 'like', '%'.$request->string('application_number')->toString().'%'))
+            ->when($request->filled('academic_year_id'), fn (Builder $query) => $query->where('academic_year_id', $request->integer('academic_year_id')))
+            ->when($request->filled('school_class_id'), fn (Builder $query) => $query->where('school_class_id', $request->integer('school_class_id')))
+            ->when($request->filled('signed_on'), fn (Builder $query) => $query->whereDate('signed_on', $request->string('signed_on')->toString()));
+
+        $paymentMethod = PaymentMethod::tryFrom($request->string('payment_method')->toString());
+
+        if ($paymentMethod instanceof PaymentMethod) {
+            $query->whereHas(
+                'financialAgreement',
+                fn (Builder $query) => $query->where('payment_method', $paymentMethod),
+            );
+        }
+    }
+
+    /**
+     * Sort by a known column only, so a request cannot choose an unexpected field.
+     *
+     * @param  Builder<Application>  $query
+     */
+    protected function applyApplicationSort(Builder $query, string $sort, string $direction): void
+    {
+        if ($sort === 'learner') {
+            $query->orderBy(
+                Learner::query()->select('surname')->whereColumn('learners.id', 'applications.learner_id'),
+                $direction,
+            )->orderBy(
+                Learner::query()->select('first_names')->whereColumn('learners.id', 'applications.learner_id'),
+                $direction,
+            );
+        } elseif ($sort === 'school_class') {
+            $query->orderBy(
+                SchoolClass::query()->select('sort_order')->whereColumn('school_classes.id', 'applications.school_class_id'),
+                $direction,
+            )->orderBy(
+                SchoolClass::query()->select('name')->whereColumn('school_classes.id', 'applications.school_class_id'),
+                $direction,
+            );
+        } elseif ($sort === 'academic_year') {
+            $query->orderBy(
+                AcademicYear::query()->select('name')->whereColumn('academic_years.id', 'applications.academic_year_id'),
+                $direction,
+            );
+        } elseif ($sort === 'payment_method') {
+            $query->orderBy(
+                FinancialAgreement::query()->select('payment_method')->whereColumn('financial_agreements.application_id', 'applications.id')->limit(1),
+                $direction,
+            );
+        } else {
+            $query->orderBy($sort, $direction);
+        }
+
+        $query->orderByDesc('id');
+    }
+
+    protected function applicationSortColumn(string $sort): string
+    {
+        return in_array($sort, $this->applicationSortableColumns(), true) ? $sort : 'created_at';
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function applicationSortableColumns(): array
+    {
+        return ['application_number', 'learner', 'school_class', 'academic_year', 'payment_method', 'signed_on'];
+    }
+
+    protected function applicationSortDirection(Request $request): string
+    {
+        return $request->string('direction')->toString() === 'asc' ? 'asc' : 'desc';
+    }
+
+    protected function downloadDocument(Application $application, ?string $path, string $downloadName): StreamedResponse
+    {
+        $this->authorize('view', $application);
+
+        abort_if(blank($path) || Storage::disk('local')->missing($path), 404);
+
+        return Storage::disk('local')->download($path, $downloadName);
     }
 }

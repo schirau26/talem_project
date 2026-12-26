@@ -76,20 +76,12 @@
                         <x-alert>{{ session('status') }}</x-alert>
                     @endif
 
-                    @if ($errors->any())
-                        <x-alert tone="error">
-                            <ul class="list-disc pl-5">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </x-alert>
-                    @endif
-
                     @yield('content')
                 </main>
             </div>
         </div>
+        <x-error-popup />
+        <x-confirm-popup />
         @stack('scripts')
     </body>
 </html>

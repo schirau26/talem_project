@@ -1,7 +1,6 @@
 <?php
 
 use App\Actions\GenerateLearnerInvoices;
-use App\Enums\ApplicationStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -40,7 +39,6 @@ function enrolledLearnerWithMonthlyInvoices(): array
         'learner_id' => $learner->id,
         'academic_year_id' => $academicYear->id,
         'school_class_id' => $schoolClass->id,
-        'status' => ApplicationStatus::Enrolled,
     ]);
     FinancialAgreement::factory()->create([
         'application_id' => $application->id,
@@ -152,6 +150,34 @@ it('restores the balance when a payment is reversed', function () {
     $january = Invoice::query()->where('learner_id', $learner->id)->orderBy('period_start')->first();
 
     expect($january->fresh()->status)->toBe(InvoiceStatus::Unpaid);
+});
+
+it('filters the payments table by the selected learner', function () {
+    $admin = User::factory()->create();
+    $anna = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    $ben = Learner::factory()->create([
+        'first_names' => 'Ben',
+        'surname' => 'Amutenya',
+    ]);
+    Payment::factory()->create([
+        'learner_id' => $anna->id,
+        'received_by_user_id' => $admin->id,
+        'reference' => 'ANNA-PAY-1',
+    ]);
+    Payment::factory()->create([
+        'learner_id' => $ben->id,
+        'received_by_user_id' => $admin->id,
+        'reference' => 'BEN-PAY-1',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/payments?learner_id='.$anna->id)
+        ->assertOk()
+        ->assertSee('ANNA-PAY-1')
+        ->assertDontSee('BEN-PAY-1');
 });
 
 it('blocks deleting an application when recorded payments exist', function () {

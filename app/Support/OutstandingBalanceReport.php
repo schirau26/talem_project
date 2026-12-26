@@ -15,7 +15,7 @@ class OutstandingBalanceReport
      * Totals use the as-of date: today for the current month, or the last day
      * of a past or future selected month.
      *
-     * @param  array{month?: string|null, academic_year_id?: int|null, school_class_id?: int|null, search?: string|null}  $filters
+     * @param  array{month?: string|null, academic_year_id?: int|null, school_class_id?: int|null, learner_id?: int|null}  $filters
      * @return array{
      *     month: string,
      *     as_of: CarbonImmutable,
@@ -34,7 +34,7 @@ class OutstandingBalanceReport
         $startedInvoices = $this->startedInvoices($filters, $asOf);
 
         $classId = $filters['school_class_id'] ?? null;
-        $search = trim((string) ($filters['search'] ?? ''));
+        $learnerId = $filters['learner_id'] ?? null;
 
         $classInvoices = $classId === null
             ? collect()
@@ -42,9 +42,9 @@ class OutstandingBalanceReport
                 fn (Invoice $invoice): bool => (int) $invoice->application?->school_class_id === (int) $classId,
             );
 
-        $learnerSummaries = $search === ''
+        $learnerSummaries = $learnerId === null
             ? collect()
-            : $this->learnerSummaries($startedInvoices, $search);
+            : $this->learnerSummaries($startedInvoices, (int) $learnerId);
 
         return [
             'month' => $month,
@@ -53,7 +53,7 @@ class OutstandingBalanceReport
             'class_summary' => $classId === null ? null : $this->totals($classInvoices),
             'learner_summaries' => $learnerSummaries,
             'class_breakdown' => $this->classBreakdown($startedInvoices),
-            'outstanding_rows' => $this->outstandingRows($startedInvoices, $monthStart, $classId, $search),
+            'outstanding_rows' => $this->outstandingRows($startedInvoices, $monthStart, $classId, $learnerId),
         ];
     }
 
@@ -169,49 +169,38 @@ class OutstandingBalanceReport
      * @param  Collection<int, Invoice>  $startedInvoices
      * @return Collection<int, array{learner_id: int, learner_name: string, generated: string, collected: string, outstanding: string, overdue: string}>
      */
-    protected function learnerSummaries(Collection $startedInvoices, string $search): Collection
+    protected function learnerSummaries(Collection $startedInvoices, int $learnerId): Collection
     {
-        $needle = mb_strtolower($search);
+        $learner = Learner::query()->find($learnerId);
 
-        return Learner::query()
-            ->where(function ($query) use ($search): void {
-                $query->where('first_names', 'like', '%'.$search.'%')
-                    ->orWhere('surname', 'like', '%'.$search.'%');
-            })
-            ->orderBy('surname')
-            ->orderBy('first_names')
-            ->get()
-            ->filter(function (Learner $learner) use ($needle): bool {
-                return str_contains(mb_strtolower($learner->first_names), $needle)
-                    || str_contains(mb_strtolower($learner->surname), $needle)
-                    || str_contains(mb_strtolower($learner->full_name), $needle);
-            })
-            ->map(function (Learner $learner) use ($startedInvoices): array {
-                $totals = $this->totals($startedInvoices->where('learner_id', $learner->id));
+        if ($learner === null) {
+            return collect();
+        }
 
-                return [
-                    'learner_id' => $learner->id,
-                    'learner_name' => $learner->full_name,
-                    'generated' => $totals['generated'],
-                    'collected' => $totals['collected'],
-                    'outstanding' => $totals['outstanding'],
-                    'overdue' => $totals['overdue'],
-                ];
-            })
-            ->values();
+        $totals = $this->totals($startedInvoices->where('learner_id', $learner->id));
+
+        return collect([
+            [
+                'learner_id' => $learner->id,
+                'learner_name' => $learner->full_name,
+                'generated' => $totals['generated'],
+                'collected' => $totals['collected'],
+                'outstanding' => $totals['outstanding'],
+                'overdue' => $totals['overdue'],
+            ],
+        ]);
     }
 
     /**
      * @param  Collection<int, Invoice>  $invoices
      * @return Collection<int, array{invoice_id: int, learner_id: int, learner_name: string, class_name: string, description: string, amount: string, paid: string, due: string, overdue: bool}>
      */
-    protected function outstandingRows(Collection $invoices, CarbonImmutable $monthStart, mixed $classId, string $search): Collection
+    protected function outstandingRows(Collection $invoices, CarbonImmutable $monthStart, mixed $classId, mixed $learnerId): Collection
     {
         $monthEnd = $monthStart->endOfMonth();
-        $needle = mb_strtolower($search);
 
         return $invoices
-            ->filter(function (Invoice $invoice) use ($monthStart, $monthEnd, $classId, $needle): bool {
+            ->filter(function (Invoice $invoice) use ($monthStart, $monthEnd, $classId, $learnerId): bool {
                 if (LearnerAccount::compare($invoice->amount_due, '0.00') <= 0) {
                     return false;
                 }
@@ -228,19 +217,11 @@ class OutstandingBalanceReport
                     return false;
                 }
 
-                if ($needle === '') {
-                    return true;
-                }
-
-                $learner = $invoice->learner;
-
-                if ($learner === null) {
+                if ($learnerId !== null && (int) $invoice->learner_id !== (int) $learnerId) {
                     return false;
                 }
 
-                return str_contains(mb_strtolower($learner->first_names), $needle)
-                    || str_contains(mb_strtolower($learner->surname), $needle)
-                    || str_contains(mb_strtolower($learner->full_name), $needle);
+                return true;
             })
             ->sortBy([
                 fn (Invoice $invoice): string => $invoice->learner?->surname ?? '',

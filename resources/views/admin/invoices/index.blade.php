@@ -8,8 +8,13 @@
         <p class="mt-1 text-sm text-navy/60">Bills created when a learner is enrolled.</p>
     </div>
 
-    <form method="GET" action="{{ route('admin.invoices.index') }}" class="mb-4 grid gap-3 ui-panel md:grid-cols-5">
-        <input type="search" name="search" value="{{ request('search') }}" placeholder="Search learner or description" class="ui-input md:col-span-2">
+    <form method="GET" action="{{ route('admin.invoices.index') }}" class="mb-4 grid gap-3 ui-panel md:grid-cols-4">
+        <select name="learner_id" class="ui-input">
+            <option value="">All learners</option>
+            @foreach ($learners as $learner)
+                <option value="{{ $learner->id }}" @selected((string) request('learner_id') === (string) $learner->id)>{{ $learner->full_name }}</option>
+            @endforeach
+        </select>
         <select name="academic_year_id" class="ui-input">
             <option value="">All years</option>
             @foreach ($academicYears as $academicYear)
@@ -28,7 +33,7 @@
                 <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->getLabel() }}</option>
             @endforeach
         </select>
-        <button type="submit" class="ui-btn-secondary md:col-span-5 md:w-fit">Filter</button>
+        <button type="submit" class="ui-btn-secondary md:col-span-4 md:w-fit">Filter</button>
     </form>
 
     <div class="ui-table-wrap">

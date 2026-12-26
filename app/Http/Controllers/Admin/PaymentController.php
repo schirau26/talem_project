@@ -22,17 +22,7 @@ class PaymentController extends Controller
 
         $payments = Payment::query()
             ->with(['learner', 'guardian', 'receivedBy'])
-            ->when($request->filled('search'), function ($query) use ($request): void {
-                $search = $request->string('search')->toString();
-
-                $query->where(function ($query) use ($search): void {
-                    $query->where('reference', 'like', '%'.$search.'%')
-                        ->orWhereHas('learner', function ($query) use ($search): void {
-                            $query->where('first_names', 'like', '%'.$search.'%')
-                                ->orWhere('surname', 'like', '%'.$search.'%');
-                        });
-                });
-            })
+            ->when($request->filled('learner_id'), fn ($query) => $query->where('learner_id', $request->integer('learner_id')))
             ->when($request->filled('method'), fn ($query) => $query->where('method', $request->string('method')->toString()))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
             ->latest('paid_on')
@@ -42,6 +32,7 @@ class PaymentController extends Controller
 
         return view('admin.payments.index', [
             'payments' => $payments,
+            'learners' => Learner::query()->orderBy('surname')->orderBy('first_names')->get(),
             'methods' => ReceivedPaymentMethod::cases(),
             'statuses' => PaymentStatus::cases(),
         ]);
