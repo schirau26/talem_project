@@ -34,7 +34,9 @@ class AssignLearnerStudentNumber
     {
         return match ($className) {
             'Nursery' => 'N',
-            'Early Childhood Development (ECD)' => 'E',
+            'Early Childhood Development (ECD)',
+            'Early Childhood Development (ECD) 1',
+            'Early Childhood Development (ECD) 2' => 'E',
             'Pre-Primary' => 'P',
             default => null,
         };

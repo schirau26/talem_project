@@ -69,6 +69,43 @@ it('gives a new nursery male learner a student number', function () {
     expect($learner->student_number)->toBe('NM'.str_pad((string) $learner->id, 3, '0', STR_PAD_LEFT));
 });
 
+it('gives a new ecd learner a student number', function (string $className) {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
+    $schoolClass = SchoolClass::factory()->create([
+        'name' => $className,
+        'sort_order' => 2,
+    ]);
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', [
+            'learner' => [
+                'first_names' => 'Ben',
+                'surname' => 'Amutenya',
+                'date_of_birth' => '2023-01-08',
+                'gender' => Gender::Male->value,
+            ],
+            'primary_guardian' => [
+                'first_names' => 'Maria',
+                'surname' => 'Amutenya',
+            ],
+            'academic_year_id' => $academicYear->id,
+            'school_class_id' => $schoolClass->id,
+            'financial_agreement' => [
+                'payment_method' => PaymentMethod::Monthly->value,
+                'amount_per_month' => '500.00',
+            ],
+        ])
+        ->assertRedirect();
+
+    $learner = Learner::query()->where('surname', 'Amutenya')->first();
+
+    expect($learner->student_number)->toBe('EM'.str_pad((string) $learner->id, 3, '0', STR_PAD_LEFT));
+})->with([
+    'ecd 1' => 'Early Childhood Development (ECD) 1',
+    'ecd 2' => 'Early Childhood Development (ECD) 2',
+]);
+
 it('updates the class letter when a child re-registers into ecd', function () {
     $admin = User::factory()->create();
     $firstYear = AcademicYear::factory()->create([
