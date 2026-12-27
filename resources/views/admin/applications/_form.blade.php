@@ -37,7 +37,7 @@
                                 data-secondary-relationship="{{ $secondaryGuardian?->pivot?->relationship }}"
                                 @selected((string) old('learner.id', data_get($form, 'learner.id')) === (string) $learnerOption->id)
                             >
-                                {{ $learnerOption->full_name }} · {{ $learnerOption->date_of_birth?->format('M j, Y') }}
+                                {{ $learnerOption->filterLabel() }} · {{ $learnerOption->date_of_birth?->format('M j, Y') }}
                             </option>
                         @endforeach
                     </select>

@@ -29,7 +29,6 @@ class AdminNavigation
                     ['label' => 'Applications', 'route' => 'admin.applications.index', 'icon' => 'document', 'match' => ['admin.applications.*']],
                     ['label' => 'Learners', 'route' => 'admin.learners.index', 'icon' => 'users', 'match' => ['admin.learners.*']],
                     ['label' => 'Guardians', 'route' => 'admin.guardians.index', 'icon' => 'heart', 'match' => ['admin.guardians.*']],
-                    ['label' => 'School classes', 'route' => 'admin.school-classes.index', 'icon' => 'academic', 'match' => ['admin.school-classes.*']],
                 ],
             ],
             [
@@ -48,11 +47,23 @@ class AdminNavigation
                 'icon' => 'banknotes',
                 'image' => 'images/heroes/finance.jpg',
                 'items' => [
-                    ['label' => 'Fee schedules', 'route' => 'admin.fee-schedules.index', 'icon' => 'calendar', 'match' => ['admin.fee-schedules.*']],
                     ['label' => 'Invoices', 'route' => 'admin.invoices.index', 'icon' => 'receipt', 'match' => ['admin.invoices.*']],
-                    ['label' => 'Outstanding', 'route' => 'admin.outstanding.index', 'icon' => 'exclaim', 'match' => ['admin.outstanding.*']],
+                    ['label' => 'School Overview', 'route' => 'admin.outstanding.index', 'icon' => 'chart', 'match' => ['admin.outstanding.*']],
                     ['label' => 'Payments', 'route' => 'admin.payments.index', 'icon' => 'credit-card', 'match' => ['admin.payments.*']],
                     ['label' => 'Reports', 'route' => 'admin.finance-reports.index', 'icon' => 'chart', 'match' => ['admin.finance-reports.*']],
+                ],
+            ],
+            [
+                'key' => 'master-data',
+                'label' => 'Master data',
+                'icon' => 'books',
+                'image' => 'images/heroes/finance.jpg',
+                'items' => [
+                    ['label' => 'School classes', 'route' => 'admin.school-classes.index', 'icon' => 'academic', 'match' => ['admin.school-classes.*']],
+                    ['label' => 'Fee schedules', 'route' => 'admin.fee-schedules.index', 'icon' => 'calendar', 'match' => ['admin.fee-schedules.*']],
+                    ['label' => 'Payment methods', 'route' => 'admin.payment-methods.index', 'icon' => 'credit-card', 'match' => ['admin.payment-methods.*']],
+                    ['label' => 'Academic years', 'route' => 'admin.academic-years.index', 'icon' => 'calendar', 'match' => ['admin.academic-years.*']],
+                    ['label' => 'Teachers', 'route' => 'admin.teachers.index', 'icon' => 'users', 'match' => ['admin.teachers.*']],
                 ],
             ],
             [
@@ -63,6 +74,11 @@ class AdminNavigation
                 'items' => [
                     ['label' => 'Users', 'route' => 'admin.users.index', 'icon' => 'user', 'match' => ['admin.users.*']],
                     ['label' => 'Settings', 'route' => 'admin.settings.edit', 'icon' => 'adjust', 'match' => ['admin.settings.*']],
+                    ['label' => 'Archived applications', 'route' => 'admin.archives.applications.index', 'icon' => 'document', 'match' => ['admin.archives.applications.*']],
+                    ['label' => 'Archived invoices', 'route' => 'admin.archives.invoices.index', 'icon' => 'receipt', 'match' => ['admin.archives.invoices.*']],
+                    ['label' => 'Archived payments', 'route' => 'admin.archives.payments.index', 'icon' => 'credit-card', 'match' => ['admin.archives.payments.*']],
+                    ['label' => 'Archived documents', 'route' => 'admin.archives.documents.index', 'icon' => 'clipboard', 'match' => ['admin.archives.documents.*']],
+                    ['label' => 'Archived school lists', 'route' => 'admin.archives.school-lists.index', 'icon' => 'list', 'match' => ['admin.archives.school-lists.*']],
                 ],
             ],
         ];

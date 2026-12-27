@@ -16,6 +16,10 @@ class UpdateLearnerEnrolmentItemRequest extends FormRequest
     {
         $learnerEnrolmentItem = $this->route('learner_enrolment_item');
 
+        if ($learnerEnrolmentItem instanceof LearnerEnrolmentItem && $learnerEnrolmentItem->isArchived()) {
+            abort(404);
+        }
+
         return $learnerEnrolmentItem instanceof LearnerEnrolmentItem
             && ($this->user()?->can('update', $learnerEnrolmentItem) ?? false);
     }

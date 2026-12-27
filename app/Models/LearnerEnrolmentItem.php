@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'recorded_on',
     'recorded_by_user_id',
     'notes',
+    'archived_at',
 ])]
 class LearnerEnrolmentItem extends Model
 {
@@ -42,7 +43,31 @@ class LearnerEnrolmentItem extends Model
             'amount' => 'decimal:2',
             'status' => LearnerEnrolmentItemStatus::class,
             'recorded_on' => 'date',
+            'archived_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @param  Builder<LearnerEnrolmentItem>  $query
+     * @return Builder<LearnerEnrolmentItem>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereNull('archived_at');
+    }
+
+    /**
+     * @param  Builder<LearnerEnrolmentItem>  $query
+     * @return Builder<LearnerEnrolmentItem>
+     */
+    public function scopeArchived(Builder $query): Builder
+    {
+        return $query->whereNotNull('archived_at');
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
     }
 
     public function learner(): BelongsTo

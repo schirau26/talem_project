@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'signed_by_guardian_id',
     'application_form_path',
     'financial_agreement_path',
+    'archived_at',
 ])]
 class Application extends Model
 {
@@ -49,7 +51,31 @@ class Application extends Model
             'emergency_transport_allowed' => 'boolean',
             'declaration_accepted' => 'boolean',
             'signed_on' => 'date',
+            'archived_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @param  Builder<Application>  $query
+     * @return Builder<Application>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereNull('archived_at');
+    }
+
+    /**
+     * @param  Builder<Application>  $query
+     * @return Builder<Application>
+     */
+    public function scopeArchived(Builder $query): Builder
+    {
+        return $query->whereNotNull('archived_at');
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
     }
 
     public function learner(): BelongsTo

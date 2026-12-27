@@ -19,10 +19,11 @@
                 <select name="learner_id" class="ui-input text-base" aria-label="Filter by learner">
                     <option value="">All learners</option>
                     @foreach ($learnerOptions as $learnerOption)
-                        <option value="{{ $learnerOption->id }}" @selected((string) request('learner_id') === (string) $learnerOption->id)>{{ $learnerOption->full_name }}</option>
+                        <option value="{{ $learnerOption->id }}" @selected((string) request('learner_id') === (string) $learnerOption->id)>{{ $learnerOption->filterLabel() }}</option>
                     @endforeach
                 </select>
             </label>
+            <x-student-number-filter />
             <label class="flex flex-col gap-1 text-sm">
                 <span>Application number</span>
                 <input type="search" name="application_number" value="{{ request('application_number') }}" placeholder="Filter number" class="ui-input text-base" aria-label="Filter by application number">
@@ -69,36 +70,17 @@
         </form>
     </section>
 
-    <div class="ui-table-wrap ui-table-wrap-learners">
-        <table class="ui-table ui-table-learners text-sm">
+    <div class="ui-table-wrap">
+        <table class="ui-table">
             <thead>
                 <tr>
-                    @foreach ([
-                        'application_number' => 'Application number',
-                        'learner' => 'Learner',
-                        'school_class' => 'Class',
-                        'academic_year' => 'Year',
-                        'payment_method' => 'Payment method',
-                        'signed_on' => 'Signed on',
-                    ] as $column => $label)
-                        @php
-                            $nextDirection = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
-                            $sortUrl = route('admin.applications.index', array_merge(request()->except(['page', 'sort', 'direction']), [
-                                'sort' => $column,
-                                'direction' => $nextDirection,
-                            ]));
-                        @endphp
-                        <th class="px-3 py-3 text-sm font-semibold whitespace-nowrap">
-                            <a href="{{ $sortUrl }}" class="inline-flex items-center gap-1 text-white hover:text-white/80">
-                                <span>{{ $label }}</span>
-                                @if ($sort === $column)
-                                    <span aria-hidden="true">{{ $direction === 'asc' ? '▲' : '▼' }}</span>
-                                    <span class="sr-only">Sorted {{ $direction === 'asc' ? 'ascending' : 'descending' }}</span>
-                                @endif
-                            </a>
-                        </th>
-                    @endforeach
-                    <th class="px-3 py-3 text-sm font-semibold"></th>
+                    <x-table-sort-header route-name="admin.applications.index" column="application_number" label="Application number" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.applications.index" column="learner" label="Learner" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.applications.index" column="school_class" label="Class" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.applications.index" column="academic_year" label="Year" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.applications.index" column="payment_method" label="Payment method" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.applications.index" column="signed_on" label="Signed on" :sort="$sort" :direction="$direction" />
+                    <th class="px-4 py-3 font-medium"></th>
                 </tr>
             </thead>
             <tbody>
@@ -108,13 +90,13 @@
                         tabindex="0"
                         aria-label="Open {{ $application->application_number }}"
                     >
-                        <td class="px-3 py-3 text-sm whitespace-nowrap"><a href="{{ route('admin.applications.show', $application) }}" class="ui-link">{{ $application->application_number }}</a></td>
-                        <td class="px-3 py-3 text-sm whitespace-nowrap">{{ $application->learner?->full_name }}</td>
-                        <td class="px-3 py-3 text-sm whitespace-nowrap">{{ $application->schoolClass?->name }}</td>
-                        <td class="px-3 py-3 text-sm whitespace-nowrap">{{ $application->academicYear?->name }}</td>
-                        <td class="px-3 py-3 text-sm whitespace-nowrap">{{ $application->financialAgreement?->payment_method?->getLabel() ?? '-' }}</td>
-                        <td class="px-3 py-3 text-sm whitespace-nowrap">{{ $application->signed_on?->format('M j, Y') ?? '-' }}</td>
-                        <td class="px-3 py-3 text-right text-sm whitespace-nowrap">
+                        <td class="px-4 py-3"><a href="{{ route('admin.applications.show', $application) }}" class="ui-link">{{ $application->application_number }}</a></td>
+                        <td class="px-4 py-3">{{ $application->learner?->filterLabel() }}</td>
+                        <td class="px-4 py-3">{{ $application->schoolClass?->name }}</td>
+                        <td class="px-4 py-3">{{ $application->academicYear?->name }}</td>
+                        <td class="px-4 py-3">{{ $application->financialAgreement?->payment_method?->getLabel() ?? '-' }}</td>
+                        <td class="px-4 py-3">{{ $application->signed_on?->format('M j, Y') ?? '-' }}</td>
+                        <td class="px-4 py-3 text-right">
                             <a href="{{ route('admin.applications.edit', $application) }}" class="ui-link inline-flex items-center gap-1">
                                 <x-icon name="pencil" class="h-4 w-4" />
                                 Edit
@@ -123,7 +105,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-3 py-8 text-center text-sm text-navy/60">No applications found.</td>
+                        <td colspan="7" class="px-4 py-8 text-center text-navy/60">No applications found.</td>
                     </tr>
                 @endforelse
             </tbody>

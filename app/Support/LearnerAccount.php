@@ -34,7 +34,7 @@ class LearnerAccount
     public static function invoiced(Learner $learner): string
     {
         $total = $learner->invoices
-            ->reject(fn (Invoice $invoice): bool => $invoice->status === InvoiceStatus::Cancelled)
+            ->reject(fn (Invoice $invoice): bool => $invoice->isArchived() || $invoice->status === InvoiceStatus::Cancelled)
             ->reduce(
                 fn (string $carry, Invoice $invoice): string => self::add($carry, (string) $invoice->amount),
                 '0.00',
@@ -46,7 +46,7 @@ class LearnerAccount
     public static function paid(Learner $learner): string
     {
         return $learner->payments
-            ->filter(fn (Payment $payment): bool => $payment->status === PaymentStatus::Recorded)
+            ->filter(fn (Payment $payment): bool => $payment->status === PaymentStatus::Recorded && ! $payment->isArchived())
             ->reduce(
                 fn (string $carry, Payment $payment): string => self::add($carry, (string) $payment->amount),
                 '0.00',

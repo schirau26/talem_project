@@ -24,7 +24,7 @@ class LearnerEnrolmentItemPolicy
 
     public function update(User $user, LearnerEnrolmentItem $learnerEnrolmentItem): bool
     {
-        return true;
+        return ! $learnerEnrolmentItem->isArchived();
     }
 
     public function delete(User $user, LearnerEnrolmentItem $learnerEnrolmentItem): bool

@@ -8,7 +8,7 @@
         <p class="mt-1 text-sm text-navy/60">Collections, outstanding balances, arrears, and payment methods.</p>
     </div>
 
-    <form method="GET" action="{{ route('admin.finance-reports.index') }}" class="mb-4 grid gap-3 ui-panel md:grid-cols-3">
+    <form method="GET" action="{{ route('admin.finance-reports.index') }}" class="mb-4 grid gap-3 ui-panel md:grid-cols-4">
         <label class="flex flex-col gap-1 text-sm">
             <span>Report</span>
             <select name="report" class="ui-input">
@@ -38,6 +38,16 @@
             </select>
         </label>
         <label class="flex flex-col gap-1 text-sm">
+            <span>Learner</span>
+            <select name="learner_id" class="ui-input">
+                <option value="">All learners</option>
+                @foreach ($learners as $learner)
+                    <option value="{{ $learner->id }}" @selected((string) request('learner_id') === (string) $learner->id)>{{ $learner->filterLabel() }}</option>
+                @endforeach
+            </select>
+        </label>
+        <x-student-number-filter />
+        <label class="flex flex-col gap-1 text-sm">
             <span>From</span>
             <input type="date" name="from" value="{{ request('from') }}" class="ui-input">
         </label>
@@ -50,30 +60,68 @@
             <select name="method" class="ui-input">
                 <option value="">All methods</option>
                 @foreach ($methods as $method)
-                    <option value="{{ $method->value }}" @selected(request('method') === $method->value)>{{ $method->getLabel() }}</option>
+                    <option value="{{ $method->id }}" @selected((string) request('method') === (string) $method->id)>{{ $method->getLabel() }}</option>
                 @endforeach
             </select>
         </label>
-        <div class="flex gap-3 md:col-span-3">
+        <input type="hidden" name="sort" value="{{ $sort }}">
+        <input type="hidden" name="direction" value="{{ $direction }}">
+        <div class="flex flex-wrap gap-3 md:col-span-4">
             <button type="submit" class="ui-btn-primary">Run report</button>
             <button type="submit" name="export" value="1" class="ui-btn-secondary">Download CSV</button>
+            <a href="{{ route('admin.finance-reports.index', ['report' => $report]) }}" class="ui-btn-secondary">Clear filters</a>
         </div>
     </form>
+
+    @php
+        $headings = $rows->first() ? array_values(array_diff(array_keys($rows->first()), ['_href'])) : [];
+    @endphp
+
+    @if ($headings !== [])
+        <div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-metric-card
+                label="Records"
+                :value="$recordCount"
+                hint="Rows in this report"
+                icon="document"
+            />
+
+            @foreach ($headings as $heading)
+                @isset($totals[$heading])
+                    <x-metric-card
+                        :label="'Total '.$heading"
+                        :value="'N$ '.$totals[$heading]"
+                        :hint="'Sum of the '.$heading.' column'"
+                        icon="banknotes"
+                        tone="red"
+                    />
+                @endisset
+            @endforeach
+        </div>
+    @endif
 
     <div class="ui-table-wrap">
         <table class="ui-table">
             <thead>
                 <tr>
-                    @foreach (($rows->first() ? array_keys($rows->first()) : ['No records']) as $heading)
-                        <th class="px-4 py-3 font-medium">{{ $heading }}</th>
-                    @endforeach
+                    @forelse ($headings as $heading)
+                        <x-table-sort-header route-name="admin.finance-reports.index" :column="$heading" :label="$heading" :sort="$sort" :direction="$direction" />
+                    @empty
+                        <th class="px-4 py-3 font-medium">No records</th>
+                    @endforelse
                 </tr>
             </thead>
             <tbody>
                 @forelse ($rows as $row)
-                    <tr>
-                        @foreach ($row as $value)
-                            <td class="px-4 py-3">{{ $value }}</td>
+                    <tr
+                        @if (! empty($row['_href']))
+                            data-row-href="{{ $row['_href'] }}"
+                            tabindex="0"
+                            aria-label="Open this report row"
+                        @endif
+                    >
+                        @foreach ($headings as $heading)
+                            <td class="px-4 py-3">{{ $row[$heading] ?? '' }}</td>
                         @endforeach
                     </tr>
                 @empty
@@ -84,4 +132,6 @@
             </tbody>
         </table>
     </div>
+
+    <div class="mt-4">{{ $rows->links() }}</div>
 @endsection

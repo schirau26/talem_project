@@ -22,7 +22,8 @@ it('lists fee schedules for a signed-in admin', function () {
         ->get('/admin/fee-schedules')
         ->assertOk()
         ->assertSee('2027')
-        ->assertSee('5');
+        ->assertSee('5')
+        ->assertSee('data-row-href="'.route('admin.fee-schedules.show', FeeSchedule::query()->first()).'"', false);
 });
 
 it('creates a fee schedule from the admin form', function () {
@@ -81,4 +82,41 @@ it('updates a fee schedule without changing issued invoices', function () {
         'due_day' => 7,
     ]);
     expect($invoice->fresh()->due_on->toDateString())->toBe('2027-01-05');
+});
+
+it('sorts the fee schedules table by due day', function (string $direction, array $order) {
+    $admin = User::factory()->create();
+    FeeSchedule::factory()->create([
+        'academic_year_id' => AcademicYear::factory()->create(['name' => '2026'])->id,
+        'due_day' => 12,
+    ]);
+    FeeSchedule::factory()->create([
+        'academic_year_id' => AcademicYear::factory()->create(['name' => '2027'])->id,
+        'due_day' => 5,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/fee-schedules?sort=due_day&direction='.$direction)
+        ->assertOk()
+        ->assertSeeInOrder($order);
+})->with([
+    'ascending' => ['asc', ['5', '12']],
+    'descending' => ['desc', ['12', '5']],
+]);
+
+it('ignores an unknown fee schedules table sort column', function () {
+    $admin = User::factory()->create();
+    FeeSchedule::factory()->create([
+        'academic_year_id' => AcademicYear::factory()->create(['name' => '2026'])->id,
+        'due_day' => 5,
+    ]);
+    FeeSchedule::factory()->create([
+        'academic_year_id' => AcademicYear::factory()->create(['name' => '2027'])->id,
+        'due_day' => 7,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/fee-schedules?sort=id&direction=asc')
+        ->assertOk()
+        ->assertSeeInOrder(['2027', '2026']);
 });

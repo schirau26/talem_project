@@ -27,7 +27,11 @@
             </thead>
             <tbody>
                 @forelse ($users as $user)
-                    <tr>
+                    <tr
+                        data-row-href="{{ route('admin.users.show', $user) }}"
+                        tabindex="0"
+                        aria-label="Open {{ $user->name }}"
+                    >
                         <td class="px-4 py-3"><a href="{{ route('admin.users.show', $user) }}" class="ui-link">{{ $user->name }}</a></td>
                         <td class="px-4 py-3">{{ $user->email }}</td>
                         <td class="px-4 py-3 text-right">

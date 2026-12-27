@@ -36,6 +36,7 @@ class ApplicationController extends Controller
             : 'desc';
 
         $applications = Application::query()
+            ->active()
             ->with(['learner', 'academicYear', 'schoolClass', 'financialAgreement'])
             ->tap(fn (Builder $query) => $this->applyApplicationFilters($query, $request))
             ->tap(fn (Builder $query) => $this->applyApplicationSort($query, $sort, $direction))
@@ -71,6 +72,8 @@ class ApplicationController extends Controller
 
     public function show(Application $application): View
     {
+        abort_if($application->isArchived(), 404);
+
         $this->authorize('view', $application);
 
         $application->load([
@@ -88,6 +91,8 @@ class ApplicationController extends Controller
 
     public function edit(Application $application): View
     {
+        abort_if($application->isArchived(), 404);
+
         $this->authorize('update', $application);
 
         $application->load(['learner.guardians', 'financialAgreement']);
@@ -101,6 +106,8 @@ class ApplicationController extends Controller
 
     public function update(UpdateApplicationRequest $request, Application $application, SaveApplication $saveApplication): RedirectResponse
     {
+        abort_if($application->isArchived(), 404);
+
         $saveApplication->handle($request->validated(), $application);
 
         return redirect()
@@ -110,6 +117,8 @@ class ApplicationController extends Controller
 
     public function destroy(Application $application, DeleteApplication $deleteApplication): RedirectResponse
     {
+        abort_if($application->isArchived(), 404);
+
         $this->authorize('delete', $application);
 
         try {
@@ -237,6 +246,9 @@ class ApplicationController extends Controller
     {
         $query
             ->when($request->filled('learner_id'), fn (Builder $query) => $query->where('learner_id', $request->integer('learner_id')))
+            ->when($request->filled('student_number'), function (Builder $query) use ($request): void {
+                $query->whereHas('learner', fn (Builder $query) => $query->studentNumber($request->string('student_number')->toString()));
+            })
             ->when($request->filled('application_number'), fn (Builder $query) => $query->where('application_number', 'like', '%'.$request->string('application_number')->toString().'%'))
             ->when($request->filled('academic_year_id'), fn (Builder $query) => $query->where('academic_year_id', $request->integer('academic_year_id')))
             ->when($request->filled('school_class_id'), fn (Builder $query) => $query->where('school_class_id', $request->integer('school_class_id')))

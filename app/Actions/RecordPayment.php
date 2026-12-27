@@ -26,7 +26,7 @@ class RecordPayment
                 'learner_id' => $learner->id,
                 'guardian_id' => $data['guardian_id'] ?? null,
                 'amount' => LearnerAccount::normalize((string) $data['amount']),
-                'method' => $data['method'],
+                'payment_method_id' => $data['method'],
                 'paid_on' => $data['paid_on'],
                 'reference' => $data['reference'] ?? null,
                 'received_by_user_id' => $data['received_by_user_id'] ?? null,

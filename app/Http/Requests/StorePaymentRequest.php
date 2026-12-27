@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ReceivedPaymentMethod;
 use App\Models\Learner;
 use App\Models\Payment;
+use App\Models\ReceivedPaymentMethod;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,13 +35,18 @@ class StorePaymentRequest extends FormRequest
             'learner_id' => ['required', 'integer', 'exists:learners,id'],
             'guardian_id' => ['nullable', 'integer', 'exists:guardians,id'],
             'amount' => ['required', 'numeric', 'gt:0'],
-            'method' => ['required', Rule::enum(ReceivedPaymentMethod::class)],
+            'method' => [
+                'required',
+                'integer',
+                Rule::exists('payment_methods', 'id')->where('is_active', true),
+            ],
             'paid_on' => ['required', 'date'],
             'reference' => [
-                Rule::requiredIf(fn (): bool => in_array($this->input('method'), [
-                    ReceivedPaymentMethod::Eft->value,
-                    ReceivedPaymentMethod::Card->value,
-                ], true)),
+                Rule::requiredIf(function (): bool {
+                    $method = ReceivedPaymentMethod::query()->find($this->integer('method'));
+
+                    return $method?->requires_reference ?? false;
+                }),
                 'nullable',
                 'string',
                 'max:255',
@@ -56,7 +61,8 @@ class StorePaymentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reference.required' => 'Enter the EFT or card reference.',
+            'method.exists' => 'Choose an active payment method.',
+            'reference.required' => 'Enter the payment reference.',
         ];
     }
 

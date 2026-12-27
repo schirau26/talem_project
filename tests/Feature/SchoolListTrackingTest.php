@@ -339,6 +339,7 @@ it('shows incomplete school lists and hides a completed list', function () {
         ->get('/admin/school-lists')
         ->assertOk()
         ->assertSee('Anna Shilongo')
+        ->assertSee('data-row-href="'.route('admin.school-lists.show', $incompleteApplication).'"', false)
         ->assertDontSee('Helvi Amupolo');
 
     $this->actingAs($admin)
@@ -412,4 +413,64 @@ it('updates a catalog amount without changing an existing child list', function 
         'id' => $learnerItem->id,
         'amount' => '100.00',
     ]);
+});
+
+it('sorts the school list table by learner', function (string $direction, array $order) {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create();
+    $anna = Learner::factory()->create(['first_names' => 'Anna', 'surname' => 'Zulu']);
+    $ben = Learner::factory()->create(['first_names' => 'Ben', 'surname' => 'Alpha']);
+    Application::factory()->enrolled()->create([
+        'learner_id' => $anna->id,
+        'academic_year_id' => $academicYear->id,
+    ]);
+    Application::factory()->enrolled()->create([
+        'learner_id' => $ben->id,
+        'academic_year_id' => $academicYear->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/school-lists?completion=all&sort=learner&direction='.$direction)
+        ->assertOk()
+        ->assertSeeInOrder($order);
+})->with([
+    'ascending' => ['asc', ['Ben Alpha', 'Anna Zulu']],
+    'descending' => ['desc', ['Anna Zulu', 'Ben Alpha']],
+]);
+
+it('makes each list item table row open the edit page', function () {
+    $admin = User::factory()->create();
+    $enrolmentItem = EnrolmentItem::factory()->create([
+        'name' => 'Clickable list item',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/enrolment-items')
+        ->assertOk()
+        ->assertSee('data-row-href="'.route('admin.enrolment-items.edit', $enrolmentItem).'"', false);
+});
+
+it('sorts the list items table by item name', function (string $direction, array $order) {
+    $admin = User::factory()->create();
+    EnrolmentItem::factory()->create(['name' => 'Zebra jersey', 'sort_order' => 1]);
+    EnrolmentItem::factory()->create(['name' => 'Alpha hat', 'sort_order' => 2]);
+
+    $this->actingAs($admin)
+        ->get('/admin/enrolment-items?sort=item&direction='.$direction)
+        ->assertOk()
+        ->assertSeeInOrder($order);
+})->with([
+    'ascending' => ['asc', ['Alpha hat', 'Zebra jersey']],
+    'descending' => ['desc', ['Zebra jersey', 'Alpha hat']],
+]);
+
+it('ignores an unknown list items table sort column', function () {
+    $admin = User::factory()->create();
+    EnrolmentItem::factory()->create(['name' => 'First catalog item', 'sort_order' => 1]);
+    EnrolmentItem::factory()->create(['name' => 'Second catalog item', 'sort_order' => 2]);
+
+    $this->actingAs($admin)
+        ->get('/admin/enrolment-items?sort=code&direction=desc')
+        ->assertOk()
+        ->assertSeeInOrder(['First catalog item', 'Second catalog item']);
 });

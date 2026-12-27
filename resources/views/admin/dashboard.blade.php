@@ -59,9 +59,13 @@
                 </thead>
                 <tbody>
                     @forelse ($recentApplications as $application)
-                        <tr>
+                        <tr
+                            data-row-href="{{ route('admin.applications.show', $application) }}"
+                            tabindex="0"
+                            aria-label="Open {{ $application->application_number }}"
+                        >
                             <td><a href="{{ route('admin.applications.show', $application) }}" class="ui-link">{{ $application->application_number }}</a></td>
-                            <td>{{ $application->learner?->full_name }}</td>
+                            <td>{{ $application->learner?->filterLabel() }}</td>
                             <td>{{ $application->schoolClass?->name ?? '-' }}</td>
                         </tr>
                     @empty
@@ -88,9 +92,13 @@
                 </thead>
                 <tbody>
                     @forelse ($recentPayments as $payment)
-                        <tr>
+                        <tr
+                            data-row-href="{{ route('admin.payments.show', $payment) }}"
+                            tabindex="0"
+                            aria-label="Open payment from {{ $payment->paid_on?->format('M j, Y') }}"
+                        >
                             <td><a href="{{ route('admin.payments.show', $payment) }}" class="ui-link">{{ $payment->paid_on?->format('M j, Y') }}</a></td>
-                            <td>{{ $payment->learner?->full_name }}</td>
+                            <td>{{ $payment->learner?->filterLabel() }}</td>
                             <td>N$ {{ $payment->amount }}</td>
                         </tr>
                     @empty

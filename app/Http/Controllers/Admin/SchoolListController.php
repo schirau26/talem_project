@@ -11,9 +11,13 @@ use App\Models\AcademicYear;
 use App\Models\Application;
 use App\Models\LearnerEnrolmentItem;
 use App\Models\SchoolClass;
+use App\Support\TableCollectionSort;
+use App\Support\TableSort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class SchoolListController extends Controller
@@ -25,8 +29,14 @@ class SchoolListController extends Controller
         $generateLearnerEnrolmentItems->ensureForApplications();
 
         $filters = $this->validatedFilters($request);
+        $tableSort = TableSort::fromRequest(
+            $request,
+            ['learner', 'school_class', 'academic_year', 'progress', 'outstanding'],
+            'learner',
+        );
 
         $applications = Application::query()
+            ->active()
             ->with([
                 'learner',
                 'academicYear',
@@ -40,7 +50,8 @@ class SchoolListController extends Controller
 
                 $query->whereHas('learner', function (Builder $query) use ($search): void {
                     $query->where('first_names', 'like', '%'.$search.'%')
-                        ->orWhere('surname', 'like', '%'.$search.'%');
+                        ->orWhere('surname', 'like', '%'.$search.'%')
+                        ->orWhere('student_number', 'like', '%'.$search.'%');
                 });
             })
             ->when($filters['completion'] === 'incomplete', function (Builder $query): void {
@@ -74,24 +85,24 @@ class SchoolListController extends Controller
                     });
                 });
             })
-            ->join('learners', 'learners.id', '=', 'applications.learner_id')
-            ->orderBy('learners.surname')
-            ->orderBy('learners.first_names')
-            ->orderBy('applications.id')
-            ->select('applications.*')
-            ->paginate(10)
-            ->withQueryString();
+            ->get();
+
+        $applications = $this->sortSchoolLists($applications, $tableSort['sort'], $tableSort['direction']);
 
         return view('admin.school-lists.index', [
-            'applications' => $applications,
+            'applications' => $this->paginate($applications, $request),
             'filters' => $filters,
             'academicYears' => AcademicYear::query()->orderByDesc('name')->get(),
             'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->get(),
+            'sort' => $tableSort['sort'],
+            'direction' => $tableSort['direction'],
         ]);
     }
 
-    public function show(Application $application, GenerateLearnerEnrolmentItems $generateLearnerEnrolmentItems): View
+    public function show(Request $request, Application $application, GenerateLearnerEnrolmentItems $generateLearnerEnrolmentItems): View
     {
+        abort_if($application->isArchived(), 404);
+
         $this->authorize('viewAny', LearnerEnrolmentItem::class);
 
         $generateLearnerEnrolmentItems->handle($application);
@@ -104,15 +115,16 @@ class SchoolListController extends Controller
             'learnerEnrolmentItems.recordedBy',
         ]);
 
-        $items = $application->learnerEnrolmentItems
-            ->sortBy(fn (LearnerEnrolmentItem $item): int => $item->enrolmentItem?->sort_order ?? 0)
-            ->values();
+        $tableSort = TableSort::fromRequest($request, ['item', 'type', 'amount', 'status'], 'item');
+        $items = $this->sortSchoolListItems($application->learnerEnrolmentItems, $tableSort['sort'], $tableSort['direction']);
 
         return view('admin.school-lists.show', [
             'application' => $application,
             'items' => $items,
             'doneCount' => $items->filter(fn (LearnerEnrolmentItem $item): bool => $item->status?->isComplete() ?? false)->count(),
             'totalCount' => $items->count(),
+            'sort' => $request->filled('sort') ? $tableSort['sort'] : '',
+            'direction' => $tableSort['direction'],
         ]);
     }
 
@@ -121,6 +133,8 @@ class SchoolListController extends Controller
         LearnerEnrolmentItem $learnerEnrolmentItem,
         UpdateLearnerEnrolmentItem $updateLearnerEnrolmentItem,
     ): RedirectResponse {
+        abort_if($learnerEnrolmentItem->isArchived(), 404);
+
         $updateLearnerEnrolmentItem->handle(
             $learnerEnrolmentItem,
             $request->validated(),
@@ -161,5 +175,66 @@ class SchoolListController extends Controller
             'missing' => $validated['missing'] ?? null,
             'term_number' => isset($validated['term_number']) ? (int) $validated['term_number'] : null,
         ];
+    }
+
+    /**
+     * @param  Collection<int, Application>  $applications
+     * @return Collection<int, Application>
+     */
+    protected function sortSchoolLists(Collection $applications, string $sort, string $direction): Collection
+    {
+        return TableCollectionSort::by($applications, $direction, function (Application $application) use ($sort): string {
+            $items = $application->learnerEnrolmentItems;
+            $doneCount = $items->filter(fn (LearnerEnrolmentItem $item): bool => $item->status?->isComplete() ?? false)->count();
+            $missingCount = $items->filter(fn (LearnerEnrolmentItem $item): bool => $item->isOutstanding())->count();
+
+            return match ($sort) {
+                'school_class' => (string) ($application->schoolClass?->name ?? ''),
+                'academic_year' => (string) ($application->academicYear?->name ?? ''),
+                'progress' => str_pad((string) $doneCount, 5, '0', STR_PAD_LEFT).'|'.str_pad((string) $items->count(), 5, '0', STR_PAD_LEFT),
+                'outstanding' => str_pad((string) $missingCount, 5, '0', STR_PAD_LEFT),
+                default => (string) ($application->learner?->surname ?? '').' '.(string) ($application->learner?->first_names ?? ''),
+            };
+        });
+    }
+
+    /**
+     * @param  Collection<int, LearnerEnrolmentItem>  $items
+     * @return Collection<int, LearnerEnrolmentItem>
+     */
+    protected function sortSchoolListItems(Collection $items, string $sort, string $direction): Collection
+    {
+        if ($sort === 'item' && $direction === 'asc' && ! request()->filled('sort')) {
+            return $items
+                ->sortBy(fn (LearnerEnrolmentItem $item): int => $item->enrolmentItem?->sort_order ?? 0)
+                ->values();
+        }
+
+        return TableCollectionSort::by($items, $direction, function (LearnerEnrolmentItem $item) use ($sort): string {
+            return match ($sort) {
+                'type' => (string) ($item->enrolmentItem?->kind?->getLabel() ?? ''),
+                'amount' => (string) ($item->amount ?? ''),
+                'status' => (string) ($item->status?->getLabel() ?? ''),
+                default => (string) ($item->enrolmentItem?->name ?? ''),
+            };
+        });
+    }
+
+    /**
+     * @param  Collection<int, Application>  $applications
+     * @return LengthAwarePaginator<int, Application>
+     */
+    protected function paginate(Collection $applications, Request $request): LengthAwarePaginator
+    {
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $perPage = 10;
+
+        return (new LengthAwarePaginator(
+            $applications->forPage($page, $perPage)->values(),
+            $applications->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url()],
+        ))->withQueryString();
     }
 }

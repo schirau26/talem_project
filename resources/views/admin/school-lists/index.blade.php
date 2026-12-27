@@ -29,7 +29,7 @@
         </label>
         <label class="flex flex-col gap-1 text-sm">
             <span>Learner</span>
-            <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="Search learner name" class="ui-input">
+            <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="Search learner name or student number" class="ui-input">
         </label>
         <label class="flex flex-col gap-1 text-sm">
             <span>Completion</span>
@@ -57,6 +57,8 @@
                 <option value="3" @selected((string) ($filters['term_number'] ?? '') === '3')>Term 3</option>
             </select>
         </label>
+        <input type="hidden" name="sort" value="{{ $sort }}">
+        <input type="hidden" name="direction" value="{{ $direction }}">
         <div class="flex gap-3 md:col-span-3">
             <button type="submit" class="ui-btn-primary">Show lists</button>
         </div>
@@ -66,11 +68,11 @@
         <table class="ui-table">
             <thead>
                 <tr>
-                    <th class="px-4 py-3 font-medium">Learner</th>
-                    <th class="px-4 py-3 font-medium">Class</th>
-                    <th class="px-4 py-3 font-medium">Year</th>
-                    <th class="px-4 py-3 font-medium">Progress</th>
-                    <th class="px-4 py-3 font-medium">Still outstanding</th>
+                    <x-table-sort-header route-name="admin.school-lists.index" column="learner" label="Learner" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.school-lists.index" column="school_class" label="Class" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.school-lists.index" column="academic_year" label="Year" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.school-lists.index" column="progress" label="Progress" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.school-lists.index" column="outstanding" label="Still outstanding" :sort="$sort" :direction="$direction" />
                     <th class="px-4 py-3 font-medium"></th>
                 </tr>
             </thead>
@@ -81,9 +83,13 @@
                         $doneCount = $items->filter(fn ($item) => $item->status?->isComplete())->count();
                         $missingItems = $items->filter(fn ($item) => $item->isOutstanding())->map(fn ($item) => $item->enrolmentItem?->name)->filter();
                     @endphp
-                    <tr>
+                    <tr
+                        data-row-href="{{ route('admin.school-lists.show', $application) }}"
+                        tabindex="0"
+                        aria-label="Open school list for {{ $application->learner?->full_name }}"
+                    >
                         <td class="px-4 py-3">
-                            <a href="{{ route('admin.school-lists.show', $application) }}" class="ui-link">{{ $application->learner?->full_name }}</a>
+                            <a href="{{ route('admin.school-lists.show', $application) }}" class="ui-link">{{ $application->learner?->filterLabel() }}</a>
                         </td>
                         <td class="px-4 py-3">{{ $application->schoolClass?->name }}</td>
                         <td class="px-4 py-3">{{ $application->academicYear?->name }}</td>

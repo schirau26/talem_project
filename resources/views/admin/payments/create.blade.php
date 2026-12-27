@@ -7,7 +7,7 @@
 
     @if ($selectedLearner)
         <section class="mb-6 ui-panel text-sm">
-            <p class="font-medium">{{ $selectedLearner->full_name }}</p>
+            <p class="font-medium">{{ $selectedLearner->filterLabel() }}</p>
             <p class="mt-1 text-navy/60">Balance: N$ {{ $selectedLearner->balance() }} · Arrears: N$ {{ $selectedLearner->arrearsAmount() }}</p>
         </section>
     @endif
@@ -20,7 +20,7 @@
                 <select name="learner_id" required class="ui-input">
                     <option value="">Select a learner</option>
                     @foreach ($learners as $learner)
-                        <option value="{{ $learner->id }}" @selected((string) old('learner_id', $selectedLearner?->id) === (string) $learner->id)>{{ $learner->full_name }}</option>
+                        <option value="{{ $learner->id }}" @selected((string) old('learner_id', $selectedLearner?->id) === (string) $learner->id)>{{ $learner->filterLabel() }}</option>
                     @endforeach
                 </select>
             </label>
@@ -41,7 +41,7 @@
                 <span>Method</span>
                 <select name="method" required class="ui-input">
                     @foreach ($methods as $method)
-                        <option value="{{ $method->value }}" @selected(old('method', 'cash') === $method->value)>{{ $method->getLabel() }}</option>
+                        <option value="{{ $method->id }}" @selected((string) old('method', $methods->first()?->id) === (string) $method->id)>{{ $method->getLabel() }}</option>
                     @endforeach
                 </select>
             </label>

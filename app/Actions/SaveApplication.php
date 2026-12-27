@@ -19,6 +19,8 @@ class SaveApplication
     public function __construct(
         private GenerateLearnerInvoices $generateLearnerInvoices,
         private GenerateLearnerEnrolmentItems $generateLearnerEnrolmentItems,
+        private ArchiveLearnerHistory $archiveLearnerHistory,
+        private AssignLearnerStudentNumber $assignLearnerStudentNumber,
     ) {}
 
     /**
@@ -67,6 +69,12 @@ class SaveApplication
             $application->refresh();
             $this->generateLearnerInvoices->handle($application);
             $this->generateLearnerEnrolmentItems->handle($application, $isNewApplication);
+
+            if ($isNewApplication && $application->is_reregistration) {
+                $this->archiveLearnerHistory->handle($application);
+            }
+
+            $this->assignLearnerStudentNumber->handle($learner->fresh() ?? $learner);
 
             return $application->refresh();
         });

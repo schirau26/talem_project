@@ -15,7 +15,7 @@ it('redirects guests away from outstanding balances', function () {
         ->assertRedirect('/admin/login');
 });
 
-it('excludes future invoices from outstanding totals and the month list', function () {
+it('excludes future invoices from outstanding totals', function () {
     $this->travelTo('2027-01-20');
     $admin = User::factory()->create();
     $learner = Learner::factory()->create([
@@ -57,11 +57,13 @@ it('excludes future invoices from outstanding totals and the month list', functi
     $this->actingAs($admin)
         ->get('/admin/outstanding')
         ->assertOk()
-        ->assertSee('Anna Shilongo')
-        ->assertSee('January 2027 monthly fee')
+        ->assertSee('School Overview')
         ->assertSee('N$ 500.00')
-        ->assertDontSee('February 2027 monthly fee')
-        ->assertDontSee('750.00');
+        ->assertSee('Future billed')
+        ->assertSee('N$ 750.00')
+        ->assertDontSee('Learners outstanding for')
+        ->assertDontSee('January 2027 monthly fee')
+        ->assertDontSee('February 2027 monthly fee');
 });
 
 it('shows a selected learner with zero started bills', function () {
@@ -101,7 +103,7 @@ it('shows a selected learner with zero started bills', function () {
         ->assertDontSee('January 2027 monthly fee');
 });
 
-it('shows outstanding learners for a past month', function () {
+it('shows outstanding totals for a past month', function () {
     $this->travelTo('2027-02-10');
     $admin = User::factory()->create();
     $learner = Learner::factory()->create([
@@ -142,12 +144,14 @@ it('shows outstanding learners for a past month', function () {
     $this->actingAs($admin)
         ->get('/admin/outstanding?month=2027-01')
         ->assertOk()
-        ->assertSee('Learners outstanding for January 2027')
-        ->assertSee('January 2027 monthly fee')
+        ->assertSee('N$ 500.00')
+        ->assertSee('Future billed')
+        ->assertDontSee('Learners outstanding for January 2027')
+        ->assertDontSee('January 2027 monthly fee')
         ->assertDontSee('February 2027 monthly fee');
 });
 
-it('shows outstanding learners for a future month', function () {
+it('shows outstanding totals for a future month', function () {
     $this->travelTo('2026-12-24');
     $admin = User::factory()->create();
     $learner = Learner::factory()->create([
@@ -188,14 +192,15 @@ it('shows outstanding learners for a future month', function () {
     $this->actingAs($admin)
         ->get('/admin/outstanding?month=2027-01')
         ->assertOk()
-        ->assertSee('Learners outstanding for January 2027')
-        ->assertSee('January 2027 monthly fee')
         ->assertSee('N$ 500.00')
-        ->assertDontSee('February 2027 monthly fee')
-        ->assertDontSee('750.00');
+        ->assertSee('Future billed')
+        ->assertSee('N$ 750.00')
+        ->assertDontSee('Learners outstanding for January 2027')
+        ->assertDontSee('January 2027 monthly fee')
+        ->assertDontSee('February 2027 monthly fee');
 });
 
-it('lists unpaid and partial learners and hides fully paid learners', function () {
+it('includes unpaid and partial invoices in outstanding totals and excludes fully paid invoices', function () {
     $this->travelTo('2027-01-20');
     $admin = User::factory()->create();
     $academicYear = AcademicYear::factory()->current()->create([
@@ -289,9 +294,9 @@ it('lists unpaid and partial learners and hides fully paid learners', function (
     $this->actingAs($admin)
         ->get('/admin/outstanding')
         ->assertOk()
-        ->assertSee('Anna Shilongo')
-        ->assertSee('Ben Amutenya')
-        ->assertSee('300.00')
+        ->assertSee('N$ 1500.00')
+        ->assertSee('N$ 700.00')
+        ->assertSee('N$ 800.00')
         ->assertDontSee('Cara January 2027 monthly fee');
 });
 
@@ -351,7 +356,6 @@ it('changes totals when a class is selected', function () {
         ->assertSee('Selected class')
         ->assertSee('N$ 500.00')
         ->assertSee('N$ 1300.00')
-        ->assertSee('Anna Shilongo')
         ->assertDontSee('Ben January 2027 monthly fee');
 });
 
@@ -529,4 +533,224 @@ it('escapes a learner name in the outstanding filter', function () {
         ->assertOk()
         ->assertSee('&lt;script&gt;alert(&#039;xss&#039;)&lt;/script&gt;', false)
         ->assertDontSee("<script>alert('xss')</script>", false);
+});
+
+it('shows school overview this-month totals from bills and recorded payments', function () {
+    $this->travelTo('2027-01-20');
+    $admin = User::factory()->create();
+    $learner = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $application = Application::factory()->enrolled()->create([
+        'learner_id' => $learner->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => SchoolClass::factory()->create(['name' => 'Grade 1'])->id,
+    ]);
+    $invoice = Invoice::factory()->create([
+        'learner_id' => $learner->id,
+        'application_id' => $application->id,
+        'academic_year_id' => $academicYear->id,
+        'amount' => '800.00',
+        'due_on' => '2027-01-05',
+        'status' => InvoiceStatus::Partial,
+        'period_start' => '2027-01-01',
+        'period_end' => '2027-01-31',
+    ]);
+    $payment = Payment::factory()->create([
+        'learner_id' => $learner->id,
+        'amount' => '300.00',
+        'paid_on' => '2027-01-12',
+        'received_by_user_id' => $admin->id,
+    ]);
+    PaymentAllocation::factory()->create([
+        'payment_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => '300.00',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/outstanding')
+        ->assertOk()
+        ->assertSee('Expected this month')
+        ->assertSee('N$ 800.00')
+        ->assertSee('Collected on bills')
+        ->assertSee('N$ 300.00')
+        ->assertSee('Still due this month')
+        ->assertSee('N$ 500.00')
+        ->assertSee('Cash received this month')
+        ->assertSee('N$ 300.00');
+});
+
+it('shows remaining-year forecast figures from started and future invoices', function () {
+    $this->travelTo('2027-01-20');
+    $admin = User::factory()->create();
+    $learner = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $application = Application::factory()->enrolled()->create([
+        'learner_id' => $learner->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => SchoolClass::factory()->create(['name' => 'Grade 1'])->id,
+    ]);
+    $invoice = Invoice::factory()->create([
+        'learner_id' => $learner->id,
+        'application_id' => $application->id,
+        'academic_year_id' => $academicYear->id,
+        'amount' => '500.00',
+        'due_on' => '2027-01-05',
+        'status' => InvoiceStatus::Partial,
+        'period_start' => '2027-01-01',
+        'period_end' => '2027-01-31',
+    ]);
+    Invoice::factory()->create([
+        'learner_id' => $learner->id,
+        'application_id' => $application->id,
+        'academic_year_id' => $academicYear->id,
+        'description' => 'February 2027 monthly fee',
+        'amount' => '750.00',
+        'due_on' => '2027-02-05',
+        'period_start' => '2027-02-01',
+        'period_end' => '2027-02-28',
+    ]);
+    $payment = Payment::factory()->create([
+        'learner_id' => $learner->id,
+        'amount' => '250.00',
+        'paid_on' => '2027-01-10',
+        'received_by_user_id' => $admin->id,
+    ]);
+    PaymentAllocation::factory()->create([
+        'payment_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => '250.00',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/outstanding')
+        ->assertOk()
+        ->assertSee('Future billed')
+        ->assertSee('N$ 750.00')
+        ->assertSee('Remaining expected')
+        ->assertSee('N$ 1000.00')
+        ->assertSee('Year-end cash estimate')
+        ->assertSee('N$ 750.00')
+        ->assertSee('Run-rate guide');
+});
+
+it('shows a clear filters button on school overview', function () {
+    $this->travelTo('2027-01-20');
+    $admin = User::factory()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin/outstanding?month=2027-01')
+        ->assertOk()
+        ->assertSee('Clear filters')
+        ->assertSee(route('admin.outstanding.index'), false);
+});
+
+it('shows the selected month on overview card labels', function () {
+    $this->travelTo('2027-02-10');
+    $admin = User::factory()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin/outstanding?month=2027-01')
+        ->assertOk()
+        ->assertSee('Generated so far (January 2027)')
+        ->assertSee('Expected this month (January 2027)')
+        ->assertSee('Cash this month (January 2027)')
+        ->assertSee('Future billed (January 2027)')
+        ->assertDontSee('Generated so far (February 2027)');
+});
+
+it('does not show follow-up learner lists on school overview', function () {
+    $this->travelTo('2027-01-20');
+    $admin = User::factory()->create();
+    $learner = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $schoolClass = SchoolClass::factory()->create(['name' => 'Grade 1']);
+    $application = Application::factory()->enrolled()->create([
+        'learner_id' => $learner->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => $schoolClass->id,
+    ]);
+    Invoice::factory()->create([
+        'learner_id' => $learner->id,
+        'application_id' => $application->id,
+        'academic_year_id' => $academicYear->id,
+        'amount' => '500.00',
+        'due_on' => '2027-01-05',
+        'period_start' => '2027-01-01',
+        'period_end' => '2027-01-31',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/outstanding')
+        ->assertOk()
+        ->assertDontSee('Top outstanding learners')
+        ->assertDontSee('This month unpaid or partial')
+        ->assertSee('Class breakdown')
+        ->assertSee('data-row-href="'.route('admin.outstanding.index', ['school_class_id' => $schoolClass->id]).'"', false);
+});
+
+it('sorts the school overview class breakdown by outstanding', function () {
+    $this->travelTo('2027-01-20');
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $lowClass = SchoolClass::factory()->create(['name' => 'Low owing class']);
+    $highClass = SchoolClass::factory()->create(['name' => 'High owing class']);
+    $lowLearner = Learner::factory()->create();
+    $highLearner = Learner::factory()->create();
+    $lowApplication = Application::factory()->enrolled()->create([
+        'learner_id' => $lowLearner->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => $lowClass->id,
+    ]);
+    $highApplication = Application::factory()->enrolled()->create([
+        'learner_id' => $highLearner->id,
+        'academic_year_id' => $academicYear->id,
+        'school_class_id' => $highClass->id,
+    ]);
+    Invoice::factory()->create([
+        'learner_id' => $lowLearner->id,
+        'application_id' => $lowApplication->id,
+        'academic_year_id' => $academicYear->id,
+        'amount' => '100.00',
+        'period_start' => '2027-01-01',
+        'period_end' => '2027-01-31',
+    ]);
+    Invoice::factory()->create([
+        'learner_id' => $highLearner->id,
+        'application_id' => $highApplication->id,
+        'academic_year_id' => $academicYear->id,
+        'amount' => '900.00',
+        'period_start' => '2027-01-01',
+        'period_end' => '2027-01-31',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/outstanding?month=2027-01&sort=outstanding&direction=desc')
+        ->assertOk()
+        ->assertSeeInOrder(['High owing class', 'Low owing class']);
 });

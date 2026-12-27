@@ -45,33 +45,14 @@
         </form>
     </section>
 
-    <div class="ui-table-wrap ui-table-wrap-learners">
-        <table class="ui-table ui-table-learners text-base">
+    <div class="ui-table-wrap">
+        <table class="ui-table">
             <thead>
                 <tr>
-                    @foreach ([
-                        'first_names' => 'Name(s)',
-                        'surname' => 'Surname',
-                        'cell_number' => 'Cell number',
-                    ] as $column => $label)
-                        @php
-                            $nextDirection = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
-                            $sortUrl = route('admin.guardians.index', array_merge(request()->except(['page', 'sort', 'direction']), [
-                                'sort' => $column,
-                                'direction' => $nextDirection,
-                            ]));
-                        @endphp
-                        <th class="px-4 py-4 text-base font-semibold">
-                            <a href="{{ $sortUrl }}" class="inline-flex items-center gap-1 text-white hover:text-white/80">
-                                <span>{{ $label }}</span>
-                                @if ($sort === $column)
-                                    <span aria-hidden="true">{{ $direction === 'asc' ? '▲' : '▼' }}</span>
-                                    <span class="sr-only">Sorted {{ $direction === 'asc' ? 'ascending' : 'descending' }}</span>
-                                @endif
-                            </a>
-                        </th>
-                    @endforeach
-                    <th class="px-4 py-4 text-base font-semibold"></th>
+                    <x-table-sort-header route-name="admin.guardians.index" column="first_names" label="Name(s)" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.guardians.index" column="surname" label="Surname" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.guardians.index" column="cell_number" label="Cell number" :sort="$sort" :direction="$direction" />
+                    <th class="px-4 py-3 font-medium"></th>
                 </tr>
             </thead>
             <tbody>
@@ -81,10 +62,10 @@
                         tabindex="0"
                         aria-label="Open {{ $guardian->full_name }}"
                     >
-                        <td class="px-4 py-4 text-lg"><a href="{{ route('admin.guardians.show', $guardian) }}" class="ui-link">{{ $guardian->first_names }}</a></td>
-                        <td class="px-4 py-4 text-lg">{{ $guardian->surname }}</td>
-                        <td class="px-4 py-4 text-base">{{ $guardian->cell_number ?: '-' }}</td>
-                        <td class="px-4 py-4 text-right text-base">
+                        <td class="px-4 py-3"><a href="{{ route('admin.guardians.show', $guardian) }}" class="ui-link">{{ $guardian->first_names }}</a></td>
+                        <td class="px-4 py-3">{{ $guardian->surname }}</td>
+                        <td class="px-4 py-3">{{ $guardian->cell_number ?: '-' }}</td>
+                        <td class="px-4 py-3 text-right">
                             <a href="{{ route('admin.guardians.edit', $guardian) }}" class="ui-link inline-flex items-center gap-1">
                                 <x-icon name="pencil" class="h-4 w-4" />
                                 Edit
@@ -93,7 +74,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="px-4 py-8 text-center text-base text-navy/60">No guardians found.</td>
+                        <td colspan="4" class="px-4 py-8 text-center text-navy/60">No guardians found.</td>
                     </tr>
                 @endforelse
             </tbody>

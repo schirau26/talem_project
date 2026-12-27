@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'status',
     'period_start',
     'period_end',
+    'archived_at',
 ])]
 class Invoice extends Model
 {
@@ -49,7 +50,31 @@ class Invoice extends Model
             'status' => InvoiceStatus::class,
             'period_start' => 'date',
             'period_end' => 'date',
+            'archived_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @param  Builder<Invoice>  $query
+     * @return Builder<Invoice>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereNull('archived_at');
+    }
+
+    /**
+     * @param  Builder<Invoice>  $query
+     * @return Builder<Invoice>
+     */
+    public function scopeArchived(Builder $query): Builder
+    {
+        return $query->whereNotNull('archived_at');
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
     }
 
     public function learner(): BelongsTo
@@ -111,7 +136,8 @@ class Invoice extends Model
 
     public function isOverdue(): bool
     {
-        return $this->status !== InvoiceStatus::Cancelled
+        return $this->archived_at === null
+            && $this->status !== InvoiceStatus::Cancelled
             && $this->status !== InvoiceStatus::Paid
             && $this->due_on !== null
             && $this->due_on->lt(today());
@@ -146,7 +172,24 @@ class Invoice extends Model
      */
     public function scopeOpen(Builder $query): Builder
     {
-        return $query->whereIn('status', [InvoiceStatus::Unpaid, InvoiceStatus::Partial]);
+        return $query
+            ->whereNull('archived_at')
+            ->whereIn('status', [InvoiceStatus::Unpaid, InvoiceStatus::Partial]);
+    }
+
+    /**
+     * Unpaid or partial invoices whose due date is before today.
+     *
+     * @param  Builder<Invoice>  $query
+     * @return Builder<Invoice>
+     */
+    public function scopeOverdue(Builder $query): Builder
+    {
+        return $query
+            ->whereNull('archived_at')
+            ->whereNotIn('status', [InvoiceStatus::Cancelled, InvoiceStatus::Paid])
+            ->whereNotNull('due_on')
+            ->whereDate('due_on', '<', today());
     }
 
     /**

@@ -8,10 +8,12 @@ use App\Models\Invoice;
 use App\Models\Learner;
 use App\Models\SchoolClass;
 use App\Support\OutstandingBalanceReport;
+use App\Support\TableCollectionSort;
+use App\Support\TableSort;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Js;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,6 +25,16 @@ class OutstandingBalanceController extends Controller
 
         $filters = $this->validatedFilters($request);
         $result = $report->build($filters);
+        $tableSort = TableSort::fromRequest(
+            $request,
+            ['class_name', 'generated', 'collected', 'outstanding', 'collection_rate'],
+            'class_name',
+        );
+        $classBreakdown = TableCollectionSort::by(
+            collect($result['class_breakdown']),
+            $tableSort['direction'],
+            fn (array $row): string => (string) ($row[$tableSort['sort']] ?? ''),
+        );
 
         if ($request->boolean('export')) {
             return $this->csv($report->csvRows($result['outstanding_rows']));
@@ -35,8 +47,14 @@ class OutstandingBalanceController extends Controller
             'school' => $result['school'],
             'classSummary' => $result['class_summary'],
             'learnerSummaries' => $result['learner_summaries'],
-            'classBreakdown' => $result['class_breakdown'],
-            'outstandingRows' => $this->paginate($result['outstanding_rows'], $request),
+            'classBreakdown' => $classBreakdown,
+            'sort' => $tableSort['sort'],
+            'direction' => $tableSort['direction'],
+            'thisMonth' => $result['this_month'],
+            'risk' => $result['risk'],
+            'mix' => $result['mix'],
+            'forecast' => $result['forecast'],
+            'chartData' => Js::from($result['charts']),
             'academicYears' => AcademicYear::query()->orderByDesc('name')->get(),
             'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->get(),
             'learners' => Learner::query()->orderBy('surname')->orderBy('first_names')->get(),
@@ -44,7 +62,7 @@ class OutstandingBalanceController extends Controller
     }
 
     /**
-     * @return array{month: string|null, academic_year_id: int|null, school_class_id: int|null, learner_id: int|null}
+     * @return array{month: string|null, academic_year_id: int|null, school_class_id: int|null, learner_id: int|null, student_number: string|null}
      */
     protected function validatedFilters(Request $request): array
     {
@@ -53,6 +71,7 @@ class OutstandingBalanceController extends Controller
             'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
             'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
             'learner_id' => ['nullable', 'integer', 'exists:learners,id'],
+            'student_number' => ['nullable', 'string', 'max:50'],
             'export' => ['nullable', 'boolean'],
         ]);
 
@@ -61,25 +80,8 @@ class OutstandingBalanceController extends Controller
             'academic_year_id' => isset($validated['academic_year_id']) ? (int) $validated['academic_year_id'] : null,
             'school_class_id' => isset($validated['school_class_id']) ? (int) $validated['school_class_id'] : null,
             'learner_id' => isset($validated['learner_id']) ? (int) $validated['learner_id'] : null,
+            'student_number' => filled($validated['student_number'] ?? null) ? (string) $validated['student_number'] : null,
         ];
-    }
-
-    /**
-     * @param  Collection<int, array{invoice_id: int, learner_id: int, learner_name: string, class_name: string, description: string, amount: string, paid: string, due: string, overdue: bool}>  $rows
-     * @return LengthAwarePaginator<int, array{invoice_id: int, learner_id: int, learner_name: string, class_name: string, description: string, amount: string, paid: string, due: string, overdue: bool}>
-     */
-    protected function paginate(Collection $rows, Request $request): LengthAwarePaginator
-    {
-        $page = LengthAwarePaginator::resolveCurrentPage();
-        $perPage = 15;
-
-        return (new LengthAwarePaginator(
-            $rows->forPage($page, $perPage)->values(),
-            $rows->count(),
-            $perPage,
-            $page,
-            ['path' => $request->url()],
-        ))->withQueryString();
     }
 
     /**

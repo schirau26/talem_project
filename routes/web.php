@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AcademicYearController;
+use App\Http\Controllers\Admin\ArchiveController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EnrolmentItemController;
 use App\Http\Controllers\Admin\FeeScheduleController;
@@ -7,8 +9,10 @@ use App\Http\Controllers\Admin\FinanceReportController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\OutstandingBalanceController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\ReceivedPaymentMethodController;
 use App\Http\Controllers\Admin\SchoolListController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\TeacherController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admission\ApplicationController;
 use App\Http\Controllers\Admission\GuardianController;
@@ -30,6 +34,16 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
 
+    Route::get('/archives/applications', [ArchiveController::class, 'applications'])->name('archives.applications.index');
+    Route::get('/archives/applications/{application}', [ArchiveController::class, 'showApplication'])->name('archives.applications.show');
+    Route::get('/archives/invoices', [ArchiveController::class, 'invoices'])->name('archives.invoices.index');
+    Route::get('/archives/invoices/{invoice}', [ArchiveController::class, 'showInvoice'])->name('archives.invoices.show');
+    Route::get('/archives/payments', [ArchiveController::class, 'payments'])->name('archives.payments.index');
+    Route::get('/archives/payments/{payment}', [ArchiveController::class, 'showPayment'])->name('archives.payments.show');
+    Route::get('/archives/documents', [ArchiveController::class, 'documents'])->name('archives.documents.index');
+    Route::get('/archives/school-lists', [ArchiveController::class, 'schoolLists'])->name('archives.school-lists.index');
+    Route::get('/archives/school-lists/{application}', [ArchiveController::class, 'showSchoolList'])->name('archives.school-lists.show');
+
     Route::resource('applications', ApplicationController::class);
     Route::get('/applications/{application}/documents/application-form', [ApplicationController::class, 'downloadApplicationForm'])
         ->name('applications.documents.application-form');
@@ -40,6 +54,10 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
         ->name('learners.passport-photo');
     Route::resource('guardians', GuardianController::class)->except(['create', 'store']);
     Route::resource('school-classes', SchoolClassController::class);
+    Route::post('/school-classes/{school_class}/teachers', [SchoolClassController::class, 'storeTeacher'])
+        ->name('school-classes.teachers.store');
+    Route::delete('/school-classes/{school_class}/teachers/{teacher}', [SchoolClassController::class, 'destroyTeacher'])
+        ->name('school-classes.teachers.destroy');
     Route::get('/school-lists', [SchoolListController::class, 'index'])->name('school-lists.index');
     Route::get('/school-lists/{application}', [SchoolListController::class, 'show'])->name('school-lists.show');
     Route::patch('/learner-enrolment-items/{learner_enrolment_item}', [SchoolListController::class, 'update'])->name('learner-enrolment-items.update');
@@ -48,6 +66,15 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::put('/enrolment-items/{enrolment_item}', [EnrolmentItemController::class, 'update'])->name('enrolment-items.update');
     Route::resource('users', UserController::class);
     Route::resource('fee-schedules', FeeScheduleController::class);
+    Route::resource('academic-years', AcademicYearController::class);
+    Route::resource('payment-methods', ReceivedPaymentMethodController::class);
+    Route::resource('teachers', TeacherController::class);
+    Route::get('/teachers/{teacher}/profile-photo', [TeacherController::class, 'profilePhoto'])
+        ->name('teachers.profile-photo');
+    Route::get('/teachers/{teacher}/documents/id', [TeacherController::class, 'downloadIdDocument'])
+        ->name('teachers.documents.id');
+    Route::get('/teachers/{teacher}/documents/qualification', [TeacherController::class, 'downloadQualificationDocument'])
+        ->name('teachers.documents.qualification');
     Route::resource('invoices', InvoiceController::class)->only(['index', 'show']);
     Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/payments/{payment}/reverse', [PaymentController::class, 'reverse'])->name('payments.reverse');

@@ -19,6 +19,7 @@ it('lists school classes for a signed-in admin', function () {
         ->get('/admin/school-classes')
         ->assertOk()
         ->assertSee($schoolClass->name)
+        ->assertSee('data-row-href="'.route('admin.school-classes.show', $schoolClass).'"', false)
         ->assertDontSee('Nursery class');
 });
 
@@ -68,4 +69,29 @@ it('seeds nursery, ecd, and pre-primary classes', function () {
     $this->assertDatabaseMissing('school_classes', [
         'name' => 'Grade 1',
     ]);
+});
+
+it('sorts the school classes table by name', function (string $direction, array $order) {
+    $admin = User::factory()->create();
+    SchoolClass::factory()->create(['name' => 'Zebra class', 'sort_order' => 2]);
+    SchoolClass::factory()->create(['name' => 'Alpha class', 'sort_order' => 1]);
+
+    $this->actingAs($admin)
+        ->get('/admin/school-classes?sort=name&direction='.$direction)
+        ->assertOk()
+        ->assertSeeInOrder($order);
+})->with([
+    'ascending' => ['asc', ['Alpha class', 'Zebra class']],
+    'descending' => ['desc', ['Zebra class', 'Alpha class']],
+]);
+
+it('ignores an unknown school classes table sort column', function () {
+    $admin = User::factory()->create();
+    SchoolClass::factory()->create(['name' => 'Second class', 'sort_order' => 2]);
+    SchoolClass::factory()->create(['name' => 'First class', 'sort_order' => 1]);
+
+    $this->actingAs($admin)
+        ->get('/admin/school-classes?sort=id&direction=desc')
+        ->assertOk()
+        ->assertSeeInOrder(['First class', 'Second class']);
 });

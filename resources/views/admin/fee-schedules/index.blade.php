@@ -18,6 +18,8 @@
                 <option value="{{ $academicYear->id }}" @selected((string) request('academic_year_id') === (string) $academicYear->id)>{{ $academicYear->name }}</option>
             @endforeach
         </select>
+        <input type="hidden" name="sort" value="{{ $sort }}">
+        <input type="hidden" name="direction" value="{{ $direction }}">
         <button type="submit" class="ui-btn-secondary">Filter</button>
     </form>
 
@@ -25,14 +27,18 @@
         <table class="ui-table">
             <thead>
                 <tr>
-                    <th class="px-4 py-3 font-medium">Year</th>
-                    <th class="px-4 py-3 font-medium">Due day</th>
+                    <x-table-sort-header route-name="admin.fee-schedules.index" column="year" label="Year" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.fee-schedules.index" column="due_day" label="Due day" :sort="$sort" :direction="$direction" />
                     <th class="px-4 py-3 font-medium"></th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($feeSchedules as $feeSchedule)
-                    <tr>
+                    <tr
+                        data-row-href="{{ route('admin.fee-schedules.show', $feeSchedule) }}"
+                        tabindex="0"
+                        aria-label="Open fee schedule for {{ $feeSchedule->academicYear?->name }}"
+                    >
                         <td class="px-4 py-3"><a href="{{ route('admin.fee-schedules.show', $feeSchedule) }}" class="ui-link">{{ $feeSchedule->academicYear?->name }}</a></td>
                         <td class="px-4 py-3">{{ $feeSchedule->due_day }}</td>
                         <td class="px-4 py-3 text-right">

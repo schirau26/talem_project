@@ -34,7 +34,7 @@ class PaymentPolicy
 
     public function reverse(User $user, Payment $payment): bool
     {
-        return $payment->isRecorded();
+        return $payment->isRecorded() && ! $payment->isArchived();
     }
 
     public function deleteAny(User $user): bool

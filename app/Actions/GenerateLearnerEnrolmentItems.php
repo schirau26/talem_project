@@ -74,6 +74,7 @@ class GenerateLearnerEnrolmentItems
     public function ensureForApplications(): void
     {
         Application::query()
+            ->active()
             ->whereDoesntHave('learnerEnrolmentItems')
             ->with(['learner', 'academicYear'])
             ->orderBy('id')

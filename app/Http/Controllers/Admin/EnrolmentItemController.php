@@ -5,20 +5,49 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateEnrolmentItemRequest;
 use App\Models\EnrolmentItem;
+use App\Support\TableCollectionSort;
+use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class EnrolmentItemController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', EnrolmentItem::class);
 
+        $tableSort = TableSort::fromRequest(
+            $request,
+            ['item', 'type', 'amount', 'applies_to', 'status'],
+            'item',
+        );
+
+        $enrolmentItems = EnrolmentItem::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($request->filled('sort')) {
+            $enrolmentItems = TableCollectionSort::by(
+                $enrolmentItems,
+                $tableSort['direction'],
+                function (EnrolmentItem $enrolmentItem) use ($tableSort): string {
+                    return match ($tableSort['sort']) {
+                        'type' => (string) ($enrolmentItem->kind?->getLabel() ?? ''),
+                        'amount' => (string) ($enrolmentItem->amount ?? ''),
+                        'applies_to' => ($enrolmentItem->gender?->getLabel() ?? 'All children').' '.($enrolmentItem->term_number ?? ''),
+                        'status' => $enrolmentItem->is_active ? 'Active' : 'Inactive',
+                        default => (string) $enrolmentItem->name,
+                    };
+                },
+            );
+        }
+
         return view('admin.enrolment-items.index', [
-            'enrolmentItems' => EnrolmentItem::query()
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->get(),
+            'enrolmentItems' => $enrolmentItems,
+            'sort' => $request->filled('sort') ? $tableSort['sort'] : '',
+            'direction' => $tableSort['direction'],
         ]);
     }
 

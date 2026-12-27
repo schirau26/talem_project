@@ -606,8 +606,10 @@ it('links from the application view to invoices and payments for the learner', f
         ->get(route('admin.applications.show', $application))
         ->assertOk()
         ->assertSee('Invoice')
+        ->assertSee('Arrears')
         ->assertSee('Payment')
         ->assertSee(route('admin.invoices.index', ['learner_id' => $application->learner_id]), false)
+        ->assertSee(e(route('admin.invoices.index', ['learner_id' => $application->learner_id, 'overdue' => 1])), false)
         ->assertSee(route('admin.payments.index', ['learner_id' => $application->learner_id]), false)
         ->assertDontSee('Invoices and payments');
 });

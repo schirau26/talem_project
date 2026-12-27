@@ -5,7 +5,7 @@
 @section('content')
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="font-display text-2xl font-bold">{{ $application->learner?->full_name }}</h1>
+            <h1 class="font-display text-2xl font-bold">{{ $application->learner?->filterLabel() }}</h1>
             <p class="mt-1 text-sm text-navy/60">
                 {{ $application->schoolClass?->name }} · {{ $application->academicYear?->name }}
                 · {{ $doneCount }} / {{ $totalCount }} done
@@ -14,17 +14,17 @@
                 @endif
             </p>
         </div>
-        <a href="{{ route('admin.school-lists.index') }}" class="ui-btn-secondary">Back to school list</a>
+        <a href="{{ $application->isArchived() ? route('admin.archives.school-lists.index') : route('admin.school-lists.index') }}" class="ui-btn-secondary">Back to school list</a>
     </div>
 
     <div class="ui-table-wrap">
         <table class="ui-table">
             <thead>
                 <tr>
-                    <th class="px-4 py-3 font-medium">Item</th>
-                    <th class="px-4 py-3 font-medium">Type</th>
-                    <th class="px-4 py-3 font-medium">Amount</th>
-                    <th class="px-4 py-3 font-medium">Status</th>
+                    <x-table-sort-header :route-name="$application->isArchived() ? 'admin.archives.school-lists.show' : 'admin.school-lists.show'" :route-parameters="['application' => $application]" column="item" label="Item" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header :route-name="$application->isArchived() ? 'admin.archives.school-lists.show' : 'admin.school-lists.show'" :route-parameters="['application' => $application]" column="type" label="Type" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header :route-name="$application->isArchived() ? 'admin.archives.school-lists.show' : 'admin.school-lists.show'" :route-parameters="['application' => $application]" column="amount" label="Amount" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header :route-name="$application->isArchived() ? 'admin.archives.school-lists.show' : 'admin.school-lists.show'" :route-parameters="['application' => $application]" column="status" label="Status" :sort="$sort" :direction="$direction" />
                     <th class="px-4 py-3 font-medium">Record</th>
                 </tr>
             </thead>
@@ -49,20 +49,24 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            <form method="POST" action="{{ route('admin.learner-enrolment-items.update', $item) }}" class="flex flex-col gap-2">
-                                @csrf
-                                @method('PATCH')
-                                <select name="status" class="ui-input">
-                                    <option value="outstanding" @selected($item->status?->value === 'outstanding')>Outstanding</option>
-                                    @if ($item->enrolmentItem?->kind?->value === 'paid')
-                                        <option value="paid" @selected($item->status?->value === 'paid')>Paid</option>
-                                    @else
-                                        <option value="received" @selected($item->status?->value === 'received')>Received</option>
-                                    @endif
-                                </select>
-                                <input type="text" name="notes" value="{{ old('notes', $item->notes) }}" placeholder="Optional note" class="ui-input">
-                                <button type="submit" class="ui-btn-primary">Save</button>
-                            </form>
+                            @if ($application->isArchived() || $item->isArchived())
+                                <span class="text-navy/60">View only</span>
+                            @else
+                                <form method="POST" action="{{ route('admin.learner-enrolment-items.update', $item) }}" class="flex flex-col gap-2">
+                                    @csrf
+                                    @method('PATCH')
+                                    <select name="status" class="ui-input">
+                                        <option value="outstanding" @selected($item->status?->value === 'outstanding')>Outstanding</option>
+                                        @if ($item->enrolmentItem?->kind?->value === 'paid')
+                                            <option value="paid" @selected($item->status?->value === 'paid')>Paid</option>
+                                        @else
+                                            <option value="received" @selected($item->status?->value === 'received')>Received</option>
+                                        @endif
+                                    </select>
+                                    <input type="text" name="notes" value="{{ old('notes', $item->notes) }}" placeholder="Optional note" class="ui-input">
+                                    <button type="submit" class="ui-btn-primary">Save</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty

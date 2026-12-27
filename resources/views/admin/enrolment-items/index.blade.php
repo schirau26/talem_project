@@ -12,17 +12,21 @@
         <table class="ui-table">
             <thead>
                 <tr>
-                    <th class="px-4 py-3 font-medium">Item</th>
-                    <th class="px-4 py-3 font-medium">Type</th>
-                    <th class="px-4 py-3 font-medium">Amount</th>
-                    <th class="px-4 py-3 font-medium">Applies to</th>
-                    <th class="px-4 py-3 font-medium">Status</th>
+                    <x-table-sort-header route-name="admin.enrolment-items.index" column="item" label="Item" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.enrolment-items.index" column="type" label="Type" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.enrolment-items.index" column="amount" label="Amount" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.enrolment-items.index" column="applies_to" label="Applies to" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.enrolment-items.index" column="status" label="Status" :sort="$sort" :direction="$direction" />
                     <th class="px-4 py-3 font-medium"></th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($enrolmentItems as $enrolmentItem)
-                    <tr>
+                    <tr
+                        data-row-href="{{ route('admin.enrolment-items.edit', $enrolmentItem) }}"
+                        tabindex="0"
+                        aria-label="Edit {{ $enrolmentItem->name }}"
+                    >
                         <td class="px-4 py-3">
                             <p class="font-medium">{{ $enrolmentItem->name }}</p>
                             @if ($enrolmentItem->description)

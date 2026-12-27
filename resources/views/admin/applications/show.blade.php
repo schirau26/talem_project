@@ -8,14 +8,17 @@
         <div class="flex flex-wrap gap-3">
             @if ($application->learner)
                 <a href="{{ route('admin.invoices.index', ['learner_id' => $application->learner_id]) }}" class="ui-btn-secondary">Invoice</a>
+                <a href="{{ route('admin.invoices.index', ['learner_id' => $application->learner_id, 'overdue' => 1]) }}" class="ui-btn-secondary">Arrears</a>
                 <a href="{{ route('admin.payments.index', ['learner_id' => $application->learner_id]) }}" class="ui-btn-secondary">Payment</a>
             @endif
-            <a href="{{ route('admin.applications.edit', $application) }}" class="ui-btn-primary">Edit</a>
-            <form method="POST" action="{{ route('admin.applications.destroy', $application) }}" data-confirm="Delete this application? If this is the child's last application, the child will also be removed. A parent is removed only when they have no other child.">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="ui-btn-danger">Delete</button>
-            </form>
+            @unless ($application->isArchived())
+                <a href="{{ route('admin.applications.edit', $application) }}" class="ui-btn-primary">Edit</a>
+                <form method="POST" action="{{ route('admin.applications.destroy', $application) }}" data-confirm="Delete this application? If this is the child's last application, the child will also be removed. A parent is removed only when they have no other child.">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="ui-btn-danger">Delete</button>
+                </form>
+            @endunless
         </div>
     </div>
 
