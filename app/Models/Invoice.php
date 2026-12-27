@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'learner_id',
     'application_id',
     'academic_year_id',
+    'code',
     'description',
     'amount',
     'due_on',
@@ -199,6 +200,33 @@ class Invoice extends Model
     public function scopeNotCancelled(Builder $query): Builder
     {
         return $query->where('status', '!=', InvoiceStatus::Cancelled);
+    }
+
+    /**
+     * Monthly or term school-fee invoices.
+     *
+     * @param  Builder<Invoice>  $query
+     * @return Builder<Invoice>
+     */
+    public function scopeTuition(Builder $query): Builder
+    {
+        return $query->whereNull('code');
+    }
+
+    /**
+     * One-off school-list fee invoices.
+     *
+     * @param  Builder<Invoice>  $query
+     * @return Builder<Invoice>
+     */
+    public function scopeSchoolListFee(Builder $query): Builder
+    {
+        return $query->whereNotNull('code');
+    }
+
+    public function isTuition(): bool
+    {
+        return $this->code === null;
     }
 
     /**

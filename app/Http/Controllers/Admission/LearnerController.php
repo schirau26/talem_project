@@ -64,7 +64,7 @@ class LearnerController extends Controller
             'guardians',
             'applications.academicYear',
             'applications.schoolClass',
-            'learnerEnrolmentItems' => fn ($query) => $query->active()->with(['enrolmentItem', 'academicYear', 'application']),
+            'learnerEnrolmentItems' => fn ($query) => $query->active()->forCurrentCatalog()->with(['enrolmentItem', 'academicYear', 'application']),
         ]);
 
         return view('admin.learners.show', [

@@ -55,6 +55,7 @@ class PaymentSeeder extends Seeder
                     'reference' => $paymentData['reference'] ?? null,
                     'received_by_user_id' => $receivedByUserId,
                     'notes' => $paymentData['notes'],
+                    'items' => ['school_fees'],
                 ]);
 
                 if (($paymentData['reverse'] ?? false) === true) {

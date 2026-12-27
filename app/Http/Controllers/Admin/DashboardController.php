@@ -43,8 +43,8 @@ class DashboardController extends Controller
         $incompleteSchoolListCount = Application::query()
             ->active()
             ->where(function (Builder $query): void {
-                $query->whereDoesntHave('learnerEnrolmentItems')
-                    ->orWhereHas('learnerEnrolmentItems', fn (Builder $query) => $query->outstanding());
+                $query->whereDoesntHave('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog())
+                    ->orWhereHas('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog()->outstanding());
             })
             ->count();
 

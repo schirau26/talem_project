@@ -89,6 +89,7 @@ it('shows family balance and linked children on the guardian page', function () 
             'amount' => '500.00',
             'method' => receivedPaymentMethodId(),
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
@@ -97,7 +98,7 @@ it('shows family balance and linked children on the guardian page', function () 
         ->assertOk()
         ->assertSee('Family balance')
         ->assertSee('Anna Shilongo')
-        ->assertSee('N$ 5500.00')
+        ->assertSee('N$ 7250.00')
         ->assertDontSee('Payments recorded for this guardian')
         ->assertDontSee('January 2027 monthly fee');
 });

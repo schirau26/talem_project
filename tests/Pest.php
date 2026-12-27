@@ -55,3 +55,11 @@ function receivedPaymentMethodId(string $name = 'Cash'): int
 {
     return (int) ReceivedPaymentMethod::query()->where('name', $name)->value('id');
 }
+
+/**
+ * @return list<string>
+ */
+function schoolFeePaymentItems(): array
+{
+    return ['school_fees'];
+}

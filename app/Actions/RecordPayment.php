@@ -3,17 +3,21 @@
 namespace App\Actions;
 
 use App\Enums\PaymentStatus;
-use App\Models\Invoice;
 use App\Models\Learner;
 use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Support\LearnerAccount;
+use App\Support\PaymentItemChoice;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RecordPayment
 {
     /**
-     * Save a received payment and apply it to the oldest open invoices first.
+     * Save a received payment and apply it to the ticked items.
+     *
+     * Extra items are paid first, in Master data order. School fees then pay
+     * the oldest open tuition invoices. Unticked invoices are left unpaid.
      *
      * @param  array<string, mixed>  $data
      */
@@ -21,11 +25,30 @@ class RecordPayment
     {
         return DB::transaction(function () use ($data): Payment {
             $learner = Learner::query()->findOrFail($data['learner_id']);
+            $items = array_values(array_filter(
+                array_map(strval(...), $data['items'] ?? []),
+                fn (string $item): bool => $item !== '',
+            ));
+            $amount = LearnerAccount::normalize((string) $data['amount']);
+            $invoices = PaymentItemChoice::invoicesFor($learner, $items, true);
+            $remainingDue = PaymentItemChoice::remainingDue($learner, $items);
+
+            if ($items === [] || LearnerAccount::compare($remainingDue, '0.00') <= 0) {
+                throw ValidationException::withMessages([
+                    'items' => 'Choose at least one item to pay.',
+                ]);
+            }
+
+            if (LearnerAccount::compare($amount, $remainingDue) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'The payment is more than the remaining due of the ticked items.',
+                ]);
+            }
 
             $payment = Payment::query()->create([
                 'learner_id' => $learner->id,
                 'guardian_id' => $data['guardian_id'] ?? null,
-                'amount' => LearnerAccount::normalize((string) $data['amount']),
+                'amount' => $amount,
                 'payment_method_id' => $data['method'],
                 'paid_on' => $data['paid_on'],
                 'reference' => $data['reference'] ?? null,
@@ -34,16 +57,7 @@ class RecordPayment
                 'status' => PaymentStatus::Recorded,
             ]);
 
-            $remaining = LearnerAccount::normalize((string) $payment->amount);
-
-            $invoices = Invoice::query()
-                ->whereBelongsTo($learner)
-                ->open()
-                ->with(['allocations.payment'])
-                ->orderBy('due_on')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+            $remaining = $amount;
 
             foreach ($invoices as $invoice) {
                 if (LearnerAccount::compare($remaining, '0.00') <= 0) {

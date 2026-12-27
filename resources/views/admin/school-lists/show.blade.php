@@ -23,7 +23,9 @@
                 <tr>
                     <x-table-sort-header :route-name="$application->isArchived() ? 'admin.archives.school-lists.show' : 'admin.school-lists.show'" :route-parameters="['application' => $application]" column="item" label="Item" :sort="$sort" :direction="$direction" />
                     <x-table-sort-header :route-name="$application->isArchived() ? 'admin.archives.school-lists.show' : 'admin.school-lists.show'" :route-parameters="['application' => $application]" column="type" label="Type" :sort="$sort" :direction="$direction" />
-                    <x-table-sort-header :route-name="$application->isArchived() ? 'admin.archives.school-lists.show' : 'admin.school-lists.show'" :route-parameters="['application' => $application]" column="amount" label="Amount" :sort="$sort" :direction="$direction" />
+                    @if ($application->isArchived())
+                        <x-table-sort-header route-name="admin.archives.school-lists.show" :route-parameters="['application' => $application]" column="amount" label="Amount" :sort="$sort" :direction="$direction" />
+                    @endif
                     <x-table-sort-header :route-name="$application->isArchived() ? 'admin.archives.school-lists.show' : 'admin.school-lists.show'" :route-parameters="['application' => $application]" column="status" label="Status" :sort="$sort" :direction="$direction" />
                     <th class="px-4 py-3 font-medium">Record</th>
                 </tr>
@@ -41,7 +43,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">{{ $item->enrolmentItem?->kind?->getLabel() }}</td>
-                        <td class="px-4 py-3">{{ $item->amount !== null ? 'N$ '.$item->amount : '-' }}</td>
+                        @if ($application->isArchived())
+                            <td class="px-4 py-3">{{ $item->amount !== null ? 'N$ '.$item->amount : '-' }}</td>
+                        @endif
                         <td class="px-4 py-3">
                             <x-status-badge :tone="$item->status?->badgeTone() ?? 'navy'">{{ $item->status?->getLabel() }}</x-status-badge>
                             @if ($item->recorded_on)
@@ -71,7 +75,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-8 text-center text-navy/60">No school list items have been created yet.</td>
+                        <td colspan="{{ $application->isArchived() ? 5 : 4 }}" class="px-4 py-8 text-center text-navy/60">No school list items have been created yet.</td>
                     </tr>
                 @endforelse
             </tbody>

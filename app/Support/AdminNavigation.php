@@ -64,6 +64,7 @@ class AdminNavigation
                     ['label' => 'Payment methods', 'route' => 'admin.payment-methods.index', 'icon' => 'credit-card', 'match' => ['admin.payment-methods.*']],
                     ['label' => 'Academic years', 'route' => 'admin.academic-years.index', 'icon' => 'calendar', 'match' => ['admin.academic-years.*']],
                     ['label' => 'Teachers', 'route' => 'admin.teachers.index', 'icon' => 'users', 'match' => ['admin.teachers.*']],
+                    ['label' => 'School list fees', 'route' => 'admin.school-list-fees.index', 'icon' => 'banknotes', 'match' => ['admin.school-list-fees.*']],
                 ],
             ],
             [

@@ -41,7 +41,7 @@ class SchoolListController extends Controller
                 'learner',
                 'academicYear',
                 'schoolClass',
-                'learnerEnrolmentItems.enrolmentItem',
+                'learnerEnrolmentItems' => fn ($query) => $query->forCurrentCatalog()->with('enrolmentItem'),
             ])
             ->when($filters['academic_year_id'], fn (Builder $query, int $academicYearId) => $query->where('academic_year_id', $academicYearId))
             ->when($filters['school_class_id'], fn (Builder $query, int $schoolClassId) => $query->where('school_class_id', $schoolClassId))
@@ -56,28 +56,28 @@ class SchoolListController extends Controller
             })
             ->when($filters['completion'] === 'incomplete', function (Builder $query): void {
                 $query->where(function (Builder $query): void {
-                    $query->whereDoesntHave('learnerEnrolmentItems')
-                        ->orWhereHas('learnerEnrolmentItems', fn (Builder $query) => $query->outstanding());
+                    $query->whereDoesntHave('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog())
+                        ->orWhereHas('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog()->outstanding());
                 });
             })
             ->when($filters['completion'] === 'complete', function (Builder $query): void {
-                $query->whereHas('learnerEnrolmentItems')
-                    ->whereDoesntHave('learnerEnrolmentItems', fn (Builder $query) => $query->outstanding());
+                $query->whereHas('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog())
+                    ->whereDoesntHave('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog()->outstanding());
             })
             ->when($filters['missing'] === 'paid', function (Builder $query): void {
                 $query->whereHas('learnerEnrolmentItems', function (Builder $query): void {
-                    $query->outstanding()->whereHas('enrolmentItem', fn (Builder $query) => $query->where('kind', EnrolmentItemKind::Paid));
+                    $query->forCurrentCatalog()->outstanding()->whereHas('enrolmentItem', fn (Builder $query) => $query->where('kind', EnrolmentItemKind::Paid));
                 });
             })
             ->when($filters['missing'] === 'received', function (Builder $query): void {
                 $query->whereHas('learnerEnrolmentItems', function (Builder $query): void {
-                    $query->outstanding()->whereHas('enrolmentItem', fn (Builder $query) => $query->where('kind', EnrolmentItemKind::Received));
+                    $query->forCurrentCatalog()->outstanding()->whereHas('enrolmentItem', fn (Builder $query) => $query->where('kind', EnrolmentItemKind::Received));
                 });
             })
             ->when($filters['missing'] === 'toiletries', function (Builder $query) use ($filters): void {
                 $query->whereHas('learnerEnrolmentItems', function (Builder $query) use ($filters): void {
-                    $query->outstanding()->whereHas('enrolmentItem', function (Builder $query) use ($filters): void {
-                        $query->whereNotNull('term_number');
+                    $query->forCurrentCatalog()->outstanding()->whereHas('enrolmentItem', function (Builder $query) use ($filters): void {
+                        $query->where('is_active', true)->whereNotNull('term_number');
 
                         if ($filters['term_number'] !== null) {
                             $query->where('term_number', $filters['term_number']);
@@ -111,11 +111,10 @@ class SchoolListController extends Controller
             'learner',
             'academicYear',
             'schoolClass',
-            'learnerEnrolmentItems.enrolmentItem',
-            'learnerEnrolmentItems.recordedBy',
+            'learnerEnrolmentItems' => fn ($query) => $query->forCurrentCatalog()->with(['enrolmentItem', 'recordedBy']),
         ]);
 
-        $tableSort = TableSort::fromRequest($request, ['item', 'type', 'amount', 'status'], 'item');
+        $tableSort = TableSort::fromRequest($request, ['item', 'type', 'status'], 'item');
         $items = $this->sortSchoolListItems($application->learnerEnrolmentItems, $tableSort['sort'], $tableSort['direction']);
 
         return view('admin.school-lists.show', [
@@ -163,7 +162,7 @@ class SchoolListController extends Controller
             'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
             'search' => ['nullable', 'string', 'max:255'],
             'completion' => ['nullable', 'in:incomplete,complete,all'],
-            'missing' => ['nullable', 'in:paid,received,toiletries'],
+            'missing' => ['nullable', 'in:toiletries'],
             'term_number' => ['nullable', 'integer', 'in:1,2,3'],
         ]);
 

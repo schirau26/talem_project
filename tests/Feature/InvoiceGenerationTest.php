@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\GenerateLearnerInvoices;
 use App\Enums\Gender;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
@@ -51,7 +52,7 @@ it('creates monthly invoices when a new application is saved', function () {
 
     $application = Application::query()->first();
 
-    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(12);
+    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(18);
     $this->assertDatabaseHas('invoices', [
         'application_id' => $application->id,
         'description' => 'January 2027 monthly fee',
@@ -75,7 +76,7 @@ it('creates three term invoices when a full-term learner is enrolled', function 
 
     $application = Application::query()->first();
 
-    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(3);
+    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(9);
     $this->assertDatabaseHas('invoices', [
         'application_id' => $application->id,
         'description' => 'Term 1 2027 fee',
@@ -108,6 +109,101 @@ it('uses the academic year fee schedule due day when creating invoices', functio
 
     expect($invoice)->not->toBeNull();
     expect($invoice->due_on->toDateString())->toBe('2027-01-10');
+});
+
+it('uses the re-registration price for the registration fee invoice', function () {
+    $admin = User::factory()->create();
+    $firstYear = AcademicYear::factory()->create([
+        'name' => '2026',
+        'starts_on' => '2026-01-01',
+        'ends_on' => '2026-12-31',
+    ]);
+    $nextYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $schoolClass = SchoolClass::factory()->create();
+    $learner = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+        'date_of_birth' => '2020-03-15',
+        'gender' => Gender::Female,
+    ]);
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', [
+            ...enrolledApplicationPayload($firstYear, $schoolClass, PaymentMethod::Monthly, '500.00'),
+            'learner' => [
+                'id' => $learner->id,
+                'first_names' => $learner->first_names,
+                'surname' => $learner->surname,
+                'date_of_birth' => $learner->date_of_birth->toDateString(),
+                'gender' => $learner->gender->value,
+            ],
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', [
+            ...enrolledApplicationPayload($nextYear, $schoolClass, PaymentMethod::Monthly, '500.00'),
+            'learner' => [
+                'id' => $learner->id,
+                'first_names' => $learner->first_names,
+                'surname' => $learner->surname,
+                'date_of_birth' => $learner->date_of_birth->toDateString(),
+                'gender' => $learner->gender->value,
+            ],
+            'is_reregistration' => '1',
+        ])
+        ->assertRedirect();
+
+    $nextApplication = Application::query()->where('academic_year_id', $nextYear->id)->first();
+
+    $this->assertDatabaseHas('invoices', [
+        'application_id' => $nextApplication->id,
+        'code' => 'registration_fee',
+        'amount' => '50.00',
+        'description' => 'Registration fee',
+    ]);
+});
+
+it('creates missing extra invoices for a current learner without rewriting tuition', function () {
+    $learner = Learner::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2027',
+        'starts_on' => '2027-01-01',
+        'ends_on' => '2027-12-31',
+    ]);
+    $application = Application::factory()->enrolled()->create([
+        'learner_id' => $learner->id,
+        'academic_year_id' => $academicYear->id,
+        'starts_on' => '2027-01-13',
+    ]);
+    Invoice::factory()->create([
+        'learner_id' => $learner->id,
+        'application_id' => $application->id,
+        'academic_year_id' => $academicYear->id,
+        'description' => 'January 2027 monthly fee',
+        'amount' => '500.00',
+        'period_start' => '2027-01-01',
+        'period_end' => '2027-01-31',
+    ]);
+
+    app(GenerateLearnerInvoices::class)->handle($application->refresh());
+
+    expect(Invoice::query()->where('application_id', $application->id)->tuition()->count())->toBe(1);
+    expect(Invoice::query()->where('application_id', $application->id)->schoolListFee()->count())->toBe(6);
+    $this->assertDatabaseHas('invoices', [
+        'application_id' => $application->id,
+        'description' => 'January 2027 monthly fee',
+        'amount' => '500.00',
+    ]);
+    $this->assertDatabaseHas('invoices', [
+        'application_id' => $application->id,
+        'code' => 'school_uniform',
+        'amount' => '200.00',
+    ]);
 });
 
 it('does not duplicate invoices when an enrolled application is saved again', function () {
@@ -148,7 +244,7 @@ it('does not duplicate invoices when an enrolled application is saved again', fu
         ])
         ->assertRedirect();
 
-    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(12);
+    expect(Invoice::query()->where('application_id', $application->id)->count())->toBe(18);
     $this->assertDatabaseHas('invoices', [
         'application_id' => $application->id,
         'amount' => '500.00',

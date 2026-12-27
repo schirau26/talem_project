@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\ReceivedPaymentMethod;
 use App\Support\LearnerAccount;
+use App\Support\PaymentItemChoice;
 use App\Support\TableCollectionSort;
 use App\Support\TableSort;
 use Illuminate\Database\Eloquent\Builder;
@@ -157,14 +158,16 @@ class PaymentController extends Controller
     {
         $this->authorize('create', Payment::class);
 
-        $selectedLearner = $request->filled('learner_id')
-            ? Learner::query()->with(['guardians', 'invoices.allocations.payment', 'payments'])->find($request->integer('learner_id'))
+        $selectedLearnerId = old('learner_id', $request->input('learner_id'));
+        $selectedLearner = filled($selectedLearnerId)
+            ? Learner::query()->with(['guardians', 'invoices.allocations.payment', 'payments'])->find((int) $selectedLearnerId)
             : null;
 
         return view('admin.payments.create', [
             'learners' => Learner::query()->with('guardians')->orderBy('surname')->orderBy('first_names')->get(),
             'methods' => ReceivedPaymentMethod::query()->active()->ordered()->get(),
             'selectedLearner' => $selectedLearner,
+            'payableItems' => $selectedLearner ? PaymentItemChoice::formItems($selectedLearner) : [],
         ]);
     }
 

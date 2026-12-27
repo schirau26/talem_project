@@ -5,7 +5,7 @@
 @section('content')
     <div class="mb-6">
         <h1 class="font-display text-2xl font-bold">School list</h1>
-        <p class="mt-1 text-sm text-navy/60">Track paid fees and received items for each enrolled child. Incomplete lists are shown first.</p>
+        <p class="mt-1 text-sm text-navy/60">Track Term 1–3 toiletries for each enrolled child. Incomplete lists are shown first.</p>
     </div>
 
     <form method="GET" action="{{ route('admin.school-lists.index') }}" class="mb-4 grid gap-3 ui-panel md:grid-cols-3">
@@ -42,9 +42,7 @@
         <label class="flex flex-col gap-1 text-sm">
             <span>Missing</span>
             <select name="missing" class="ui-input">
-                <option value="">Any missing item</option>
-                <option value="paid" @selected($filters['missing'] === 'paid')>Unpaid money items</option>
-                <option value="received" @selected($filters['missing'] === 'received')>Unreceived items</option>
+                <option value="">Any missing toiletries</option>
                 <option value="toiletries" @selected($filters['missing'] === 'toiletries')>Missing toiletries</option>
             </select>
         </label>

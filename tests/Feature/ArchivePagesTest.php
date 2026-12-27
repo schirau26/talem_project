@@ -69,6 +69,7 @@ function archivedLearnerHistory(): array
             'amount' => '500.00',
             'method' => receivedPaymentMethodId(),
             'paid_on' => '2026-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
@@ -96,8 +97,8 @@ function archivedLearnerHistory(): array
         ->assertRedirect();
 
     $liveApplication = Application::query()->where('academic_year_id', $nextYear->id)->first();
-    $archivedInvoice = Invoice::query()->where('application_id', $archivedApplication->id)->orderBy('period_start')->first();
-    $liveInvoice = Invoice::query()->where('application_id', $liveApplication->id)->orderBy('period_start')->first();
+    $archivedInvoice = Invoice::query()->where('application_id', $archivedApplication->id)->tuition()->orderBy('period_start')->first();
+    $liveInvoice = Invoice::query()->where('application_id', $liveApplication->id)->tuition()->orderBy('period_start')->first();
     $archivedPayment = Payment::query()->where('learner_id', $learner->id)->first();
     $schoolListItem = LearnerEnrolmentItem::query()->where('application_id', $archivedApplication->id)->first();
 
@@ -138,6 +139,11 @@ it('lists archived records on management archive pages and hides them from live 
 
     $this->actingAs($history['admin'])
         ->get('/admin/archives/invoices')
+        ->assertOk()
+        ->assertSee($history['learner']->full_name);
+
+    $this->actingAs($history['admin'])
+        ->get('/admin/archives/invoices/'.$history['archivedInvoice']->id)
         ->assertOk()
         ->assertSee($history['archivedInvoice']->description);
 

@@ -475,24 +475,24 @@ it('marks done school list items with a green check and unfinished items with a 
         'learner_id' => $learner->id,
         'application_id' => $application->id,
         'academic_year_id' => $application->academic_year_id,
-        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create([
-            'name' => 'School jersey',
+        'enrolment_item_id' => EnrolmentItem::factory()->received()->create([
+            'name' => 'Term 2 toiletries',
         ])->id,
         'status' => LearnerEnrolmentItemStatus::Outstanding,
     ]);
-    LearnerEnrolmentItem::factory()->paid()->create([
+    LearnerEnrolmentItem::factory()->received()->create([
         'learner_id' => $learner->id,
         'application_id' => $application->id,
         'academic_year_id' => $application->academic_year_id,
-        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create([
-            'name' => 'Registration fee',
+        'enrolment_item_id' => EnrolmentItem::factory()->received()->create([
+            'name' => 'Term 1 toiletries',
         ])->id,
     ]);
 
     $this->actingAs($admin)
         ->get('/admin/learners/'.$learner->id)
         ->assertOk()
-        ->assertSeeInOrder(['Done', 'Registration fee', 'Not Done', 'School jersey'])
+        ->assertSeeInOrder(['Done', 'Term 1 toiletries', 'Not Done', 'Term 2 toiletries'])
         ->assertSee('text-emerald-600', false)
         ->assertSee('text-brand-red', false);
 });

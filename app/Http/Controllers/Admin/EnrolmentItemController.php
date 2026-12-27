@@ -24,6 +24,7 @@ class EnrolmentItemController extends Controller
         );
 
         $enrolmentItems = EnrolmentItem::query()
+            ->where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
@@ -53,6 +54,8 @@ class EnrolmentItemController extends Controller
 
     public function edit(EnrolmentItem $enrolmentItem): View
     {
+        abort_unless($enrolmentItem->is_active, 404);
+
         $this->authorize('update', $enrolmentItem);
 
         return view('admin.enrolment-items.edit', [
@@ -62,6 +65,8 @@ class EnrolmentItemController extends Controller
 
     public function update(UpdateEnrolmentItemRequest $request, EnrolmentItem $enrolmentItem): RedirectResponse
     {
+        abort_unless($enrolmentItem->is_active, 404);
+
         $enrolmentItem->update($request->safe()->only([
             'name',
             'amount',

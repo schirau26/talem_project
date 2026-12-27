@@ -25,6 +25,7 @@ class InvoiceFactory extends Factory
             'learner_id' => Learner::factory(),
             'application_id' => Application::factory(),
             'academic_year_id' => AcademicYear::factory(),
+            'code' => null,
             'description' => 'January 2027 monthly fee',
             'amount' => '500.00',
             'due_on' => '2027-01-05',

@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\OutstandingBalanceController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ReceivedPaymentMethodController;
 use App\Http\Controllers\Admin\SchoolListController;
+use App\Http\Controllers\Admin\SchoolListFeeController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TeacherController;
 use App\Http\Controllers\Admin\UserController;
@@ -64,6 +65,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/enrolment-items', [EnrolmentItemController::class, 'index'])->name('enrolment-items.index');
     Route::get('/enrolment-items/{enrolment_item}/edit', [EnrolmentItemController::class, 'edit'])->name('enrolment-items.edit');
     Route::put('/enrolment-items/{enrolment_item}', [EnrolmentItemController::class, 'update'])->name('enrolment-items.update');
+    Route::get('/school-list-fees', [SchoolListFeeController::class, 'index'])->name('school-list-fees.index');
+    Route::get('/school-list-fees/{school_list_fee}/edit', [SchoolListFeeController::class, 'edit'])->name('school-list-fees.edit');
+    Route::put('/school-list-fees/{school_list_fee}', [SchoolListFeeController::class, 'update'])->name('school-list-fees.update');
     Route::resource('users', UserController::class);
     Route::resource('fee-schedules', FeeScheduleController::class);
     Route::resource('academic-years', AcademicYearController::class);

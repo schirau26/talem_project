@@ -69,6 +69,7 @@ it('records a cash payment and reduces the learner balance', function () {
             'amount' => '500.00',
             'method' => receivedPaymentMethodId(),
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
@@ -79,10 +80,14 @@ it('records a cash payment and reduces the learner balance', function () {
         'status' => PaymentStatus::Recorded->value,
     ]);
 
-    $january = Invoice::query()->where('learner_id', $learner->id)->orderBy('period_start')->first();
+    $january = Invoice::query()
+        ->where('learner_id', $learner->id)
+        ->tuition()
+        ->where('description', 'January 2027 monthly fee')
+        ->first();
 
     expect($january->fresh()->status)->toBe(InvoiceStatus::Paid)
-        ->and($learner->fresh()->balance())->toBe('5500.00');
+        ->and($learner->fresh()->balance())->toBe('7250.00');
 });
 
 it('marks an invoice partial when the payment is smaller than the amount due', function () {
@@ -95,10 +100,15 @@ it('marks an invoice partial when the payment is smaller than the amount due', f
             'amount' => '200.00',
             'method' => receivedPaymentMethodId(),
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
-    $january = Invoice::query()->where('learner_id', $learner->id)->orderBy('period_start')->first();
+    $january = Invoice::query()
+        ->where('learner_id', $learner->id)
+        ->tuition()
+        ->where('description', 'January 2027 monthly fee')
+        ->first();
 
     expect($january->fresh()->status)->toBe(InvoiceStatus::Partial);
 });
@@ -114,6 +124,7 @@ it('requires a reference for eft and card payments', function () {
             'amount' => '500.00',
             'method' => receivedPaymentMethodId('EFT'),
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect('/admin/payments/create')
         ->assertSessionHasErrors(['reference' => 'Enter the payment reference.']);
@@ -123,7 +134,7 @@ it('shows overdue unpaid invoices as arrears', function () {
     $this->travelTo('2027-02-06');
     [$learner] = enrolledLearnerWithMonthlyInvoices();
 
-    expect($learner->fresh()->arrearsAmount())->toBe('1000.00');
+    expect($learner->fresh()->arrearsAmount())->toBe('2750.00');
 });
 
 it('restores the balance when a payment is reversed', function () {
@@ -136,6 +147,7 @@ it('restores the balance when a payment is reversed', function () {
             'amount' => '500.00',
             'method' => receivedPaymentMethodId(),
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
@@ -146,9 +158,13 @@ it('restores the balance when a payment is reversed', function () {
         ->assertRedirect(route('admin.payments.show', $payment));
 
     expect($payment->fresh()->status)->toBe(PaymentStatus::Reversed)
-        ->and($learner->fresh()->balance())->toBe('6000.00');
+        ->and($learner->fresh()->balance())->toBe('7750.00');
 
-    $january = Invoice::query()->where('learner_id', $learner->id)->orderBy('period_start')->first();
+    $january = Invoice::query()
+        ->where('learner_id', $learner->id)
+        ->tuition()
+        ->where('description', 'January 2027 monthly fee')
+        ->first();
 
     expect($january->fresh()->status)->toBe(InvoiceStatus::Unpaid);
 });
@@ -352,6 +368,7 @@ it('blocks deleting an application when recorded payments exist', function () {
             'amount' => '500.00',
             'method' => receivedPaymentMethodId(),
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
@@ -362,6 +379,114 @@ it('blocks deleting an application when recorded payments exist', function () {
         ->assertSessionHasErrors(['application' => 'This application cannot be deleted while recorded payments exist.']);
 
     $this->assertModelExists($application);
+});
+
+it('pays a chosen extra item without touching tuition invoices', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '200.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-10',
+            'items' => ['school_uniform'],
+        ])
+        ->assertRedirect();
+
+    $uniform = Invoice::query()->where('learner_id', $learner->id)->where('code', 'school_uniform')->first();
+    $january = Invoice::query()
+        ->where('learner_id', $learner->id)
+        ->tuition()
+        ->where('description', 'January 2027 monthly fee')
+        ->first();
+
+    expect($uniform->fresh()->status)->toBe(InvoiceStatus::Paid)
+        ->and($january->fresh()->status)->toBe(InvoiceStatus::Unpaid);
+});
+
+it('pays several ticked items together and leaves unticked invoices unpaid', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '250.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-10',
+            'items' => ['registration_fee', 'school_fees'],
+        ])
+        ->assertRedirect();
+
+    $registration = Invoice::query()->where('learner_id', $learner->id)->where('code', 'registration_fee')->first();
+    $january = Invoice::query()
+        ->where('learner_id', $learner->id)
+        ->tuition()
+        ->where('description', 'January 2027 monthly fee')
+        ->first();
+    $february = Invoice::query()
+        ->where('learner_id', $learner->id)
+        ->tuition()
+        ->where('description', 'February 2027 monthly fee')
+        ->first();
+    $uniform = Invoice::query()->where('learner_id', $learner->id)->where('code', 'school_uniform')->first();
+
+    expect($registration->fresh()->status)->toBe(InvoiceStatus::Paid)
+        ->and($january->fresh()->status)->toBe(InvoiceStatus::Partial)
+        ->and($february->fresh()->status)->toBe(InvoiceStatus::Unpaid)
+        ->and($uniform->fresh()->status)->toBe(InvoiceStatus::Unpaid);
+});
+
+it('rejects a payment that is more than the ticked remaining due', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->from('/admin/payments/create')
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '250.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-10',
+            'items' => ['school_uniform'],
+        ])
+        ->assertRedirect('/admin/payments/create')
+        ->assertSessionHasErrors(['amount' => 'The payment is more than the remaining due of the ticked items.']);
+
+    $this->assertDatabaseMissing('payments', [
+        'learner_id' => $learner->id,
+        'amount' => '250.00',
+    ]);
+});
+
+it('requires staff to tick at least one item', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->from('/admin/payments/create')
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '500.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-10',
+        ])
+        ->assertRedirect('/admin/payments/create')
+        ->assertSessionHasErrors(['items' => 'Choose at least one item to pay.']);
+});
+
+it('shows school fees and extra items after a learner is chosen', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->get('/admin/payments/create?learner_id='.$learner->id)
+        ->assertOk()
+        ->assertSee('School fees')
+        ->assertSee('Registration fee')
+        ->assertSee('School uniform');
 });
 
 it('sorts the payments table by amount', function (string $direction, array $order) {

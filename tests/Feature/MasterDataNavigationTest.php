@@ -22,7 +22,7 @@ it('moves school classes and fee schedules into master data', function () {
         ->and(collect($groups['finance']['items'])->pluck('label')->all())
         ->not->toContain('Fee schedules')
         ->and(collect($groups['master-data']['items'])->pluck('label')->all())
-        ->toBe(['School classes', 'Fee schedules', 'Payment methods', 'Academic years', 'Teachers']);
+        ->toBe(['School classes', 'Fee schedules', 'Payment methods', 'Academic years', 'Teachers', 'School list fees']);
 });
 
 it('shows the five archive links in management', function () {
@@ -56,7 +56,7 @@ it('shows the five archive links in management', function () {
         ->assertSee('Archived school lists');
 });
 
-it('shows the master data sidebar group with its five links', function () {
+it('shows the master data sidebar group with its six links', function () {
     $admin = User::factory()->create();
 
     $this->actingAs($admin)
@@ -68,11 +68,13 @@ it('shows the master data sidebar group with its five links', function () {
         ->assertSee(route('admin.payment-methods.index'), false)
         ->assertSee(route('admin.academic-years.index'), false)
         ->assertSee(route('admin.teachers.index'), false)
+        ->assertSee(route('admin.school-list-fees.index'), false)
         ->assertSee('School classes')
         ->assertSee('Fee schedules')
         ->assertSee('Payment methods')
         ->assertSee('Academic years')
-        ->assertSee('Teachers');
+        ->assertSee('Teachers')
+        ->assertSee('School list fees');
 });
 
 it('shows a table on each master data index page', function () {
@@ -118,4 +120,10 @@ it('shows a table on each master data index page', function () {
         ->assertOk()
         ->assertSee('ui-table', false)
         ->assertSee($teacher->surname);
+
+    $this->actingAs($admin)
+        ->get('/admin/school-list-fees')
+        ->assertOk()
+        ->assertSee('ui-table', false)
+        ->assertSee('Registration fee');
 });

@@ -5,7 +5,7 @@
 @section('content')
     <div class="mb-6">
         <h1 class="font-display text-2xl font-bold">List items</h1>
-        <p class="mt-1 text-sm text-navy/60">Catalog of paid fees and received items used when a child registers or re-registers.</p>
+        <p class="mt-1 text-sm text-navy/60">Term 1–3 toiletries tracked when a child registers or re-registers.</p>
     </div>
 
     <div class="ui-table-wrap">

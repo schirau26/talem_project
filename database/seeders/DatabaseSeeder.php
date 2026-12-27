@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
             ReceivedPaymentMethodSeeder::class,
             FeeScheduleSeeder::class,
             EnrolmentItemSeeder::class,
+            SchoolListFeeSeeder::class,
             ApplicationSeeder::class,
             LearnerEnrolmentItemSeeder::class,
             PaymentSeeder::class,

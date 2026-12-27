@@ -104,6 +104,17 @@ class LearnerEnrolmentItem extends Model
         return $query->where('status', LearnerEnrolmentItemStatus::Outstanding);
     }
 
+    /**
+     * Limit rows to catalog items that still appear on live school lists.
+     *
+     * @param  Builder<LearnerEnrolmentItem>  $query
+     * @return Builder<LearnerEnrolmentItem>
+     */
+    public function scopeForCurrentCatalog(Builder $query): Builder
+    {
+        return $query->whereHas('enrolmentItem', fn (Builder $query) => $query->where('is_active', true));
+    }
+
     public function isOutstanding(): bool
     {
         return $this->status === LearnerEnrolmentItemStatus::Outstanding;

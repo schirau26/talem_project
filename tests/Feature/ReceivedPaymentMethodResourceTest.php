@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Invoice;
 use App\Models\Learner;
 use App\Models\Payment;
 use App\Models\ReceivedPaymentMethod;
@@ -100,6 +101,10 @@ it('disables a payment method so record payment no longer offers it', function (
 it('records a payment with a newly added active method', function () {
     $admin = User::factory()->create();
     $learner = Learner::factory()->create();
+    Invoice::factory()->create([
+        'learner_id' => $learner->id,
+        'amount' => '500.00',
+    ]);
     $paymentMethod = ReceivedPaymentMethod::factory()->create([
         'name' => 'Mobile money',
         'requires_reference' => false,
@@ -113,6 +118,7 @@ it('records a payment with a newly added active method', function () {
             'amount' => '250.00',
             'method' => $paymentMethod->id,
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
@@ -135,6 +141,7 @@ it('rejects a disabled payment method when recording a payment', function () {
             'amount' => '250.00',
             'method' => $paymentMethod->id,
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect('/admin/payments/create')
         ->assertSessionHasErrors(['method' => 'Choose an active payment method.']);

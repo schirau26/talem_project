@@ -13,6 +13,8 @@ use Illuminate\Support\Collection;
 
 class GenerateLearnerInvoices
 {
+    public function __construct(private GenerateSchoolListFeeInvoices $generateSchoolListFeeInvoices) {}
+
     /**
      * Create the year's invoices for a saved application.
      *
@@ -22,7 +24,16 @@ class GenerateLearnerInvoices
     {
         $application->loadMissing(['financialAgreement', 'academicYear', 'learner']);
 
-        if ($application->invoices()->exists()) {
+        $this->createTuitionInvoices($application);
+        $this->generateSchoolListFeeInvoices->handle($application);
+    }
+
+    /**
+     * Create monthly or term tuition invoices when the application does not have them yet.
+     */
+    protected function createTuitionInvoices(Application $application): void
+    {
+        if ($application->invoices()->tuition()->exists()) {
             return;
         }
 
@@ -47,6 +58,7 @@ class GenerateLearnerInvoices
                 'learner_id' => $application->learner_id,
                 'application_id' => $application->id,
                 'academic_year_id' => $application->academic_year_id,
+                'code' => null,
                 'description' => $period['description'],
                 'amount' => $amount,
                 'due_on' => $this->dueDate($period['starts_on'], $dueDay, $paymentMethod)->toDateString(),

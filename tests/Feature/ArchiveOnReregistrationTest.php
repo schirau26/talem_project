@@ -82,11 +82,12 @@ it('archives last year records when a re-registration is saved', function () {
             'amount' => '500.00',
             'method' => receivedPaymentMethodId(),
             'paid_on' => '2026-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
     $payment = Payment::query()->where('learner_id', $learner->id)->first();
-    $firstInvoice = Invoice::query()->where('application_id', $firstApplication->id)->orderBy('period_start')->first();
+    $firstInvoice = Invoice::query()->where('application_id', $firstApplication->id)->tuition()->orderBy('period_start')->first();
     $schoolListItem = LearnerEnrolmentItem::query()->where('application_id', $firstApplication->id)->first();
 
     $this->actingAs($admin)
@@ -162,8 +163,8 @@ it('keeps a payment live when it also paid a current invoice', function () {
 
     $firstApplication = Application::query()->where('academic_year_id', $firstYear->id)->first();
     $nextApplication = Application::query()->where('academic_year_id', $nextYear->id)->first();
-    $firstInvoice = Invoice::query()->where('application_id', $firstApplication->id)->orderBy('period_start')->first();
-    $nextInvoice = Invoice::query()->where('application_id', $nextApplication->id)->orderBy('period_start')->first();
+    $firstInvoice = Invoice::query()->where('application_id', $firstApplication->id)->tuition()->orderBy('period_start')->first();
+    $nextInvoice = Invoice::query()->where('application_id', $nextApplication->id)->tuition()->orderBy('period_start')->first();
 
     $payment = Payment::factory()->create([
         'learner_id' => $learner->id,
