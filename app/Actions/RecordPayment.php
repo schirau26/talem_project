@@ -13,6 +13,11 @@ use Illuminate\Validation\ValidationException;
 
 class RecordPayment
 {
+    public function __construct(
+        private GeneratePaymentReference $generatePaymentReference,
+        private GeneratePaymentReceipt $generatePaymentReceipt,
+    ) {}
+
     /**
      * Save a received payment and apply it to the ticked items.
      *
@@ -24,7 +29,8 @@ class RecordPayment
     public function handle(array $data): Payment
     {
         return DB::transaction(function () use ($data): Payment {
-            $learner = Learner::query()->findOrFail($data['learner_id']);
+            $learner = Learner::query()->whereKey($data['learner_id'])->lockForUpdate()->firstOrFail();
+            $learner->payments()->lockForUpdate()->get();
             $items = array_values(array_filter(
                 array_map(strval(...), $data['items'] ?? []),
                 fn (string $item): bool => $item !== '',
@@ -51,7 +57,7 @@ class RecordPayment
                 'amount' => $amount,
                 'payment_method_id' => $data['method'],
                 'paid_on' => $data['paid_on'],
-                'reference' => $data['reference'] ?? null,
+                'reference' => $this->generatePaymentReference->handle($learner),
                 'received_by_user_id' => $data['received_by_user_id'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'status' => PaymentStatus::Recorded,
@@ -87,7 +93,7 @@ class RecordPayment
                 $invoice->refreshStatus();
             }
 
-            return $payment->refresh();
+            return $this->generatePaymentReceipt->handle($payment->refresh());
         });
     }
 }

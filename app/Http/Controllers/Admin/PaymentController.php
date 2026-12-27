@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\GeneratePaymentReceipt;
+use App\Actions\GeneratePaymentReference;
 use App\Actions\RecordPayment;
 use App\Actions\ReversePayment;
 use App\Enums\PaymentStatus;
@@ -20,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -154,7 +157,7 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request, GeneratePaymentReference $generatePaymentReference): View
     {
         $this->authorize('create', Payment::class);
 
@@ -168,6 +171,7 @@ class PaymentController extends Controller
             'methods' => ReceivedPaymentMethod::query()->active()->ordered()->get(),
             'selectedLearner' => $selectedLearner,
             'payableItems' => $selectedLearner ? PaymentItemChoice::formItems($selectedLearner) : [],
+            'nextPaymentReference' => $selectedLearner ? $generatePaymentReference->preview($selectedLearner) : null,
         ]);
     }
 
@@ -208,6 +212,23 @@ class PaymentController extends Controller
             'sort' => $tableSort['sort'],
             'direction' => $tableSort['direction'],
         ]);
+    }
+
+    public function receipt(Payment $payment, GeneratePaymentReceipt $generatePaymentReceipt): StreamedResponse
+    {
+        $this->authorize('view', $payment);
+
+        if (blank($payment->receipt_path) || Storage::disk('local')->missing($payment->receipt_path)) {
+            $generatePaymentReceipt->handle($payment);
+            $payment->refresh();
+        }
+
+        abort_if(blank($payment->receipt_path) || Storage::disk('local')->missing($payment->receipt_path), 404);
+
+        return Storage::disk('local')->download(
+            $payment->receipt_path,
+            $generatePaymentReceipt->downloadName($payment),
+        );
     }
 
     public function reverse(Payment $payment, ReversePayment $reversePayment): RedirectResponse

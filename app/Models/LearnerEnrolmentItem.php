@@ -105,14 +105,25 @@ class LearnerEnrolmentItem extends Model
     }
 
     /**
-     * Limit rows to catalog items that still appear on live school lists.
+     * Limit rows to catalog items that still appear on the child's live school list.
      *
      * @param  Builder<LearnerEnrolmentItem>  $query
      * @return Builder<LearnerEnrolmentItem>
      */
     public function scopeForCurrentCatalog(Builder $query): Builder
     {
-        return $query->whereHas('enrolmentItem', fn (Builder $query) => $query->where('is_active', true));
+        return $query->whereHas('enrolmentItem', function (Builder $query): void {
+            $query->where('is_active', true)
+                ->where(function (Builder $query): void {
+                    $query->whereNull('school_class_id')
+                        ->orWhereExists(function ($exists): void {
+                            $exists->selectRaw('1')
+                                ->from('applications')
+                                ->whereColumn('applications.id', 'learner_enrolment_items.application_id')
+                                ->whereColumn('applications.school_class_id', 'enrolment_items.school_class_id');
+                        });
+                });
+        });
     }
 
     public function isOutstanding(): bool

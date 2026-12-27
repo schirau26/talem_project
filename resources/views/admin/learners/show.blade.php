@@ -8,6 +8,9 @@
         <div class="flex flex-wrap gap-3">
             <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Invoice</a>
             <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id, 'overdue' => 1]) }}" class="ui-btn-secondary">Arrears</a>
+            @if ($hasArrears)
+                <a href="{{ route('admin.learners.arrears', $learner) }}" class="ui-btn-secondary">Download arrears</a>
+            @endif
             <a href="{{ route('admin.payments.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Payment</a>
             <a href="{{ route('admin.payments.create', ['learner_id' => $learner->id]) }}" class="ui-btn-primary">Record payment</a>
             <a href="{{ route('admin.learners.edit', $learner) }}" class="ui-btn-secondary">Edit</a>

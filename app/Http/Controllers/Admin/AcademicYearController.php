@@ -101,7 +101,7 @@ class AcademicYearController extends Controller
 
         if ($academicYear->isInUse()) {
             return back()->withErrors([
-                'academic_year' => 'This academic year cannot be deleted while applications, invoices, fee schedules, enrolment items, or teacher assignments still use it.',
+                'academic_year' => 'This academic year cannot be deleted while applications, invoices, fee schedules, enrolment items, teacher assignments, or term dates still use it.',
             ]);
         }
 

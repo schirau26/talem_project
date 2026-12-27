@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'payment_method_id',
     'paid_on',
     'reference',
+    'receipt_path',
     'received_by_user_id',
     'notes',
     'status',

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\GenerateLearnerEnrolmentItems;
 use App\Actions\UpdateLearnerEnrolmentItem;
-use App\Enums\EnrolmentItemKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLearnerEnrolmentItemRequest;
 use App\Models\AcademicYear;
@@ -64,25 +63,9 @@ class SchoolListController extends Controller
                 $query->whereHas('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog())
                     ->whereDoesntHave('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog()->outstanding());
             })
-            ->when($filters['missing'] === 'paid', function (Builder $query): void {
+            ->when($filters['missing'] === 'outstanding', function (Builder $query): void {
                 $query->whereHas('learnerEnrolmentItems', function (Builder $query): void {
-                    $query->forCurrentCatalog()->outstanding()->whereHas('enrolmentItem', fn (Builder $query) => $query->where('kind', EnrolmentItemKind::Paid));
-                });
-            })
-            ->when($filters['missing'] === 'received', function (Builder $query): void {
-                $query->whereHas('learnerEnrolmentItems', function (Builder $query): void {
-                    $query->forCurrentCatalog()->outstanding()->whereHas('enrolmentItem', fn (Builder $query) => $query->where('kind', EnrolmentItemKind::Received));
-                });
-            })
-            ->when($filters['missing'] === 'toiletries', function (Builder $query) use ($filters): void {
-                $query->whereHas('learnerEnrolmentItems', function (Builder $query) use ($filters): void {
-                    $query->forCurrentCatalog()->outstanding()->whereHas('enrolmentItem', function (Builder $query) use ($filters): void {
-                        $query->where('is_active', true)->whereNotNull('term_number');
-
-                        if ($filters['term_number'] !== null) {
-                            $query->where('term_number', $filters['term_number']);
-                        }
-                    });
+                    $query->forCurrentCatalog()->outstanding();
                 });
             })
             ->get();
@@ -151,8 +134,7 @@ class SchoolListController extends Controller
      *     school_class_id: int|null,
      *     search: string,
      *     completion: string,
-     *     missing: string|null,
-     *     term_number: int|null
+     *     missing: string|null
      * }
      */
     protected function validatedFilters(Request $request): array
@@ -162,8 +144,7 @@ class SchoolListController extends Controller
             'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
             'search' => ['nullable', 'string', 'max:255'],
             'completion' => ['nullable', 'in:incomplete,complete,all'],
-            'missing' => ['nullable', 'in:toiletries'],
-            'term_number' => ['nullable', 'integer', 'in:1,2,3'],
+            'missing' => ['nullable', 'in:outstanding'],
         ]);
 
         return [
@@ -172,7 +153,6 @@ class SchoolListController extends Controller
             'search' => trim((string) ($validated['search'] ?? '')),
             'completion' => $validated['completion'] ?? 'incomplete',
             'missing' => $validated['missing'] ?? null,
-            'term_number' => isset($validated['term_number']) ? (int) $validated['term_number'] : null,
         ];
     }
 

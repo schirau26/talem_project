@@ -100,7 +100,9 @@ it('disables a payment method so record payment no longer offers it', function (
 
 it('records a payment with a newly added active method', function () {
     $admin = User::factory()->create();
-    $learner = Learner::factory()->create();
+    $learner = Learner::factory()->create([
+        'student_number' => 'NF001',
+    ]);
     Invoice::factory()->create([
         'learner_id' => $learner->id,
         'amount' => '500.00',

@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Models\Learner;
 use App\Models\Payment;
-use App\Models\ReceivedPaymentMethod;
 use App\Support\LearnerAccount;
 use App\Support\PaymentItemChoice;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -23,7 +22,6 @@ class StorePaymentRequest extends FormRequest
     {
         $this->merge([
             'guardian_id' => filled($this->input('guardian_id')) ? $this->input('guardian_id') : null,
-            'reference' => filled($this->input('reference')) ? $this->input('reference') : null,
             'notes' => filled($this->input('notes')) ? $this->input('notes') : null,
             'items' => array_values(array_filter(
                 array_map(strval(...), (array) $this->input('items', [])),
@@ -47,16 +45,6 @@ class StorePaymentRequest extends FormRequest
                 Rule::exists('payment_methods', 'id')->where('is_active', true),
             ],
             'paid_on' => ['required', 'date'],
-            'reference' => [
-                Rule::requiredIf(function (): bool {
-                    $method = ReceivedPaymentMethod::query()->find($this->integer('method'));
-
-                    return $method?->requires_reference ?? false;
-                }),
-                'nullable',
-                'string',
-                'max:255',
-            ],
             'notes' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['required', 'string', 'max:255'],
@@ -70,7 +58,6 @@ class StorePaymentRequest extends FormRequest
     {
         return [
             'method.exists' => 'Choose an active payment method.',
-            'reference.required' => 'Enter the payment reference.',
             'items.required' => 'Choose at least one item to pay.',
             'items.min' => 'Choose at least one item to pay.',
         ];

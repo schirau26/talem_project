@@ -72,10 +72,12 @@
                 <span>Date received</span>
                 <input type="date" name="paid_on" value="{{ old('paid_on', now()->toDateString()) }}" required class="ui-input">
             </label>
-            <label class="flex flex-col gap-1 text-sm">
-                <span>Reference</span>
-                <input type="text" name="reference" value="{{ old('reference') }}" class="ui-input">
-            </label>
+            @if ($selectedLearner)
+                <div class="flex flex-col gap-1 text-sm">
+                    <span>Reference</span>
+                    <p class="ui-input bg-navy/5">{{ $nextPaymentReference ?: 'Assigned when the payment is saved' }}</p>
+                </div>
+            @endif
             <label class="flex flex-col gap-1 text-sm md:col-span-2">
                 <span>Notes</span>
                 <textarea name="notes" rows="3" class="ui-input">{{ old('notes') }}</textarea>

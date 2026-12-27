@@ -25,6 +25,7 @@ class EnrolmentItemFactory extends Factory
             'amount' => '100.00',
             'reregistration_amount' => null,
             'gender' => null,
+            'school_class_id' => null,
             'term_number' => null,
             'description' => null,
             'sort_order' => 1,

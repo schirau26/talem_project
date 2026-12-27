@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\AssignLearnerStudentNumber;
 use App\Actions\GenerateLearnerInvoices;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
@@ -35,7 +36,7 @@ function enrolledLearnerWithMonthlyInvoices(): array
         'starts_on' => '2027-01-01',
         'ends_on' => '2027-12-31',
     ]);
-    $schoolClass = SchoolClass::factory()->create();
+    $schoolClass = SchoolClass::factory()->nursery()->create();
     $application = Application::factory()->enrolled()->create([
         'learner_id' => $learner->id,
         'academic_year_id' => $academicYear->id,
@@ -49,8 +50,9 @@ function enrolledLearnerWithMonthlyInvoices(): array
     ]);
 
     app(GenerateLearnerInvoices::class)->handle($application->refresh());
+    app(AssignLearnerStudentNumber::class)->handle($learner->refresh());
 
-    return [$learner, $guardian, $application];
+    return [$learner->fresh(), $guardian, $application];
 }
 
 it('redirects guests away from the payments table', function () {
@@ -113,12 +115,11 @@ it('marks an invoice partial when the payment is smaller than the amount due', f
     expect($january->fresh()->status)->toBe(InvoiceStatus::Partial);
 });
 
-it('requires a reference for eft and card payments', function () {
+it('records an eft payment without a typed reference', function () {
     $admin = User::factory()->create();
     [$learner] = enrolledLearnerWithMonthlyInvoices();
 
     $this->actingAs($admin)
-        ->from('/admin/payments/create')
         ->post('/admin/payments', [
             'learner_id' => $learner->id,
             'amount' => '500.00',
@@ -126,8 +127,140 @@ it('requires a reference for eft and card payments', function () {
             'paid_on' => '2027-01-10',
             'items' => schoolFeePaymentItems(),
         ])
-        ->assertRedirect('/admin/payments/create')
-        ->assertSessionHasErrors(['reference' => 'Enter the payment reference.']);
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('payments', [
+        'learner_id' => $learner->id,
+        'reference' => $learner->student_number.'/01',
+        'payment_method_id' => receivedPaymentMethodId('EFT'),
+    ]);
+});
+
+it('gives the first payment the student number and 01', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '500.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('payments', [
+        'learner_id' => $learner->id,
+        'reference' => $learner->student_number.'/01',
+    ]);
+});
+
+it('gives the second payment the next sequence number', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '200.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '200.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-11',
+            'items' => schoolFeePaymentItems(),
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('payments', [
+        'learner_id' => $learner->id,
+        'reference' => $learner->student_number.'/02',
+    ]);
+});
+
+it('does not reuse a reversed payment reference', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '500.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
+        ])
+        ->assertRedirect();
+
+    $payment = Payment::query()->first();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments/'.$payment->id.'/reverse')
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '500.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-11',
+            'items' => schoolFeePaymentItems(),
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('payments', [
+        'id' => $payment->id,
+        'reference' => $learner->student_number.'/01',
+        'status' => PaymentStatus::Reversed->value,
+    ]);
+    $this->assertDatabaseHas('payments', [
+        'learner_id' => $learner->id,
+        'reference' => $learner->student_number.'/02',
+        'status' => PaymentStatus::Recorded->value,
+    ]);
+});
+
+it('ignores a posted payment reference', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->post('/admin/payments', [
+            'learner_id' => $learner->id,
+            'amount' => '500.00',
+            'method' => receivedPaymentMethodId(),
+            'paid_on' => '2027-01-10',
+            'reference' => 'TYPED-REF',
+            'items' => schoolFeePaymentItems(),
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('payments', [
+        'learner_id' => $learner->id,
+        'reference' => $learner->student_number.'/01',
+    ]);
+    $this->assertDatabaseMissing('payments', [
+        'reference' => 'TYPED-REF',
+    ]);
+});
+
+it('shows the next generated reference and no typed reference input', function () {
+    $admin = User::factory()->create();
+    [$learner] = enrolledLearnerWithMonthlyInvoices();
+
+    $this->actingAs($admin)
+        ->get('/admin/payments/create?learner_id='.$learner->id)
+        ->assertOk()
+        ->assertSee($learner->student_number.'/01')
+        ->assertDontSee('name="reference"', false);
 });
 
 it('shows overdue unpaid invoices as arrears', function () {

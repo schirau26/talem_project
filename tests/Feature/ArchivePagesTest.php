@@ -200,7 +200,13 @@ it('shows archived records as view only', function () {
     $this->actingAs($history['admin'])
         ->get('/admin/archives/payments/'.$history['archivedPayment']->id)
         ->assertOk()
+        ->assertSee('Download receipt')
         ->assertDontSee('Reverse payment');
+
+    $this->actingAs($history['admin'])
+        ->get('/admin/payments/'.$history['archivedPayment']->id.'/receipt')
+        ->assertOk()
+        ->assertDownload(str_replace('/', '-', (string) $history['archivedPayment']->reference).'-receipt.pdf');
 
     $this->actingAs($history['admin'])
         ->get('/admin/archives/school-lists/'.$history['archivedApplication']->id)

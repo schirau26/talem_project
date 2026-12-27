@@ -8,12 +8,15 @@
             <h1 class="font-display text-2xl font-bold">N$ {{ $payment->amount }} · {{ $payment->methodLabel() }}</h1>
             <p class="mt-1 text-sm text-navy/60">{{ $payment->learner?->filterLabel() }} · {{ $payment->paid_on?->format('M j, Y') }}</p>
         </div>
-        @if ($payment->isRecorded() && ! $payment->isArchived())
-            <form method="POST" action="{{ route('admin.payments.reverse', $payment) }}" data-confirm="Reverse this payment? The amount will stay in history and stop counting toward the balance.">
-                @csrf
-                <button type="submit" class="ui-btn-danger">Reverse payment</button>
-            </form>
-        @endif
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('admin.payments.receipt', $payment) }}" class="ui-btn-secondary">Download receipt</a>
+            @if ($payment->isRecorded() && ! $payment->isArchived())
+                <form method="POST" action="{{ route('admin.payments.reverse', $payment) }}" data-confirm="Reverse this payment? The amount will stay in history and stop counting toward the balance.">
+                    @csrf
+                    <button type="submit" class="ui-btn-danger">Reverse payment</button>
+                </form>
+            @endif
+        </div>
     </div>
 
     <section class="ui-panel">

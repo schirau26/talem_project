@@ -55,12 +55,18 @@ class AcademicYear extends Model
             ->withTimestamps();
     }
 
+    public function termDates(): HasMany
+    {
+        return $this->hasMany(TermDate::class);
+    }
+
     public function isInUse(): bool
     {
         return $this->applications()->exists()
             || $this->invoices()->exists()
             || $this->feeSchedule()->exists()
             || $this->learnerEnrolmentItems()->exists()
-            || $this->teachers()->exists();
+            || $this->teachers()->exists()
+            || $this->termDates()->exists();
     }
 }

@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\EnrolmentItemKind;
+use App\Actions\DeleteEnrolmentItem;
 use App\Models\EnrolmentItem;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UpdateEnrolmentItemRequest extends FormRequest
 {
@@ -20,9 +21,8 @@ class UpdateEnrolmentItemRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'amount' => filled($this->input('amount')) ? $this->input('amount') : null,
-            'reregistration_amount' => filled($this->input('reregistration_amount')) ? $this->input('reregistration_amount') : null,
-            'is_active' => $this->boolean('is_active'),
+            'description' => filled($this->input('description')) ? $this->input('description') : null,
+            'school_class_id' => filled($this->input('school_class_id')) ? $this->input('school_class_id') : null,
         ]);
     }
 
@@ -31,16 +31,35 @@ class UpdateEnrolmentItemRequest extends FormRequest
      */
     public function rules(): array
     {
-        $enrolmentItem = $this->route('enrolment_item');
-        $isPaid = $enrolmentItem instanceof EnrolmentItem
-            && $enrolmentItem->kind === EnrolmentItemKind::Paid;
-
         return [
             'name' => ['required', 'string', 'max:255'],
-            'amount' => [$isPaid ? 'required' : 'nullable', 'numeric', 'min:0'],
-            'reregistration_amount' => ['nullable', 'numeric', 'min:0'],
             'description' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['boolean'],
+            'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
+        ];
+    }
+
+    /**
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $enrolmentItem = $this->route('enrolment_item');
+
+                if (! $enrolmentItem instanceof EnrolmentItem || $validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $schoolClassId = $this->filled('school_class_id') ? $this->integer('school_class_id') : null;
+
+                if (app(DeleteEnrolmentItem::class)->receivedLearnersWouldLoseItem($enrolmentItem, $schoolClassId)) {
+                    $validator->errors()->add(
+                        'school_class_id',
+                        'This list item cannot change Applies to while a learner who would lose it has already received it.',
+                    );
+                }
+            },
         ];
     }
 }

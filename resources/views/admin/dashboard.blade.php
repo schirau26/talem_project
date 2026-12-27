@@ -37,7 +37,7 @@
         <x-metric-card label="Users" :value="$userCount" hint="Accounts that can sign in" icon="user" tone="soft" />
         <x-metric-card label="Collected this month" :value="'N$ '.$collectedThisMonth" hint="Recorded cash, EFT, and card payments" icon="banknotes" tone="red" />
         <x-metric-card label="Total arrears" :value="'N$ '.$totalArrears" hint="Overdue unpaid invoice amounts" icon="exclaim" tone="red" />
-        <x-metric-card label="Incomplete school lists" :value="$incompleteSchoolListCount" hint="Children still missing toiletries" icon="bag" />
+        <x-metric-card label="Incomplete school lists" :value="$incompleteSchoolListCount" hint="Children still missing list items" icon="bag" />
         <x-metric-card label="Open invoices" :value="$openInvoiceCount" hint="Unpaid or partial bills" icon="receipt" />
         <x-metric-card label="Learners with arrears" :value="$overdueLearnerCount" hint="Children with overdue unpaid invoices" icon="exclaim" />
         <x-metric-card label="Payments this month" :value="$paymentsThisMonthCount" hint="Recorded payments received this month" icon="credit-card" />

@@ -72,7 +72,7 @@ it('shows family balance and linked children on the guardian page', function () 
     $application = Application::factory()->enrolled()->create([
         'learner_id' => $learner->id,
         'academic_year_id' => $academicYear->id,
-        'school_class_id' => SchoolClass::factory()->create()->id,
+        'school_class_id' => SchoolClass::factory()->nursery()->create()->id,
     ]);
     FinancialAgreement::factory()->create([
         'application_id' => $application->id,
@@ -81,6 +81,7 @@ it('shows family balance and linked children on the guardian page', function () 
         'payment_starts_on' => '2027-01-05',
     ]);
     app(GenerateLearnerInvoices::class)->handle($application->refresh());
+    $learner->forceFill(['student_number' => 'NF001'])->save();
 
     $this->actingAs($admin)
         ->post('/admin/payments', [

@@ -5,7 +5,7 @@
 @section('content')
     <div class="mb-6">
         <h1 class="font-display text-2xl font-bold">School list</h1>
-        <p class="mt-1 text-sm text-navy/60">Track Term 1–3 toiletries for each enrolled child. Incomplete lists are shown first.</p>
+        <p class="mt-1 text-sm text-navy/60">Track school list items for each enrolled child. Incomplete lists are shown first.</p>
     </div>
 
     <form method="GET" action="{{ route('admin.school-lists.index') }}" class="mb-4 grid gap-3 ui-panel md:grid-cols-3">
@@ -42,17 +42,8 @@
         <label class="flex flex-col gap-1 text-sm">
             <span>Missing</span>
             <select name="missing" class="ui-input">
-                <option value="">Any missing toiletries</option>
-                <option value="toiletries" @selected($filters['missing'] === 'toiletries')>Missing toiletries</option>
-            </select>
-        </label>
-        <label class="flex flex-col gap-1 text-sm">
-            <span>Toiletries term</span>
-            <select name="term_number" class="ui-input">
-                <option value="">Any term</option>
-                <option value="1" @selected((string) ($filters['term_number'] ?? '') === '1')>Term 1</option>
-                <option value="2" @selected((string) ($filters['term_number'] ?? '') === '2')>Term 2</option>
-                <option value="3" @selected((string) ($filters['term_number'] ?? '') === '3')>Term 3</option>
+                <option value="">Any missing item</option>
+                <option value="outstanding" @selected($filters['missing'] === 'outstanding')>Missing items</option>
             </select>
         </label>
         <input type="hidden" name="sort" value="{{ $sort }}">

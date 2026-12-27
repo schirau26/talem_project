@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admission;
 
 use App\Actions\AssignLearnerStudentNumber;
+use App\Actions\GenerateLearnerArrearsStatement;
+use App\Actions\GenerateLearnerEnrolmentItems;
 use App\Enums\Gender;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLearnerRequest;
@@ -10,6 +12,7 @@ use App\Models\Application;
 use App\Models\Guardian;
 use App\Models\Learner;
 use App\Models\SchoolClass;
+use App\Support\LearnerAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,14 +59,21 @@ class LearnerController extends Controller
         ]);
     }
 
-    public function show(Learner $learner): View
+    public function show(Learner $learner, GenerateLearnerEnrolmentItems $generateLearnerEnrolmentItems): View
     {
         $this->authorize('view', $learner);
+
+        $currentApplication = $learner->currentApplication();
+
+        if ($currentApplication !== null && ! $currentApplication->isArchived()) {
+            $generateLearnerEnrolmentItems->handle($currentApplication);
+        }
 
         $learner->load([
             'guardians',
             'applications.academicYear',
             'applications.schoolClass',
+            'invoices.allocations.payment',
             'learnerEnrolmentItems' => fn ($query) => $query->active()->forCurrentCatalog()->with(['enrolmentItem', 'academicYear', 'application']),
         ]);
 
@@ -73,6 +83,7 @@ class LearnerController extends Controller
             'primaryGuardian' => $learner->guardians->first(
                 fn (Guardian $guardian): bool => (bool) $guardian->pivot?->is_primary,
             ),
+            'hasArrears' => LearnerAccount::compare($learner->arrearsAmount(), '0.00') > 0,
         ]);
     }
 
@@ -101,6 +112,23 @@ class LearnerController extends Controller
         return redirect()
             ->route('admin.learners.show', $learner)
             ->with('status', 'Learner updated.');
+    }
+
+    public function arrearsStatement(Learner $learner, GenerateLearnerArrearsStatement $generateLearnerArrearsStatement): StreamedResponse
+    {
+        $this->authorize('view', $learner);
+
+        $learner->load(['invoices.allocations.payment']);
+
+        abort_if(LearnerAccount::compare($learner->arrearsAmount(), '0.00') <= 0, 404);
+
+        $pdf = $generateLearnerArrearsStatement->handle($learner);
+
+        return response()->streamDownload(function () use ($pdf): void {
+            echo $pdf;
+        }, $generateLearnerArrearsStatement->downloadName($learner), [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function passportPhoto(Learner $learner): StreamedResponse

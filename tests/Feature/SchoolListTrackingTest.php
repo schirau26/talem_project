@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\EnrolmentItemKind;
 use App\Enums\Gender;
 use App\Enums\LearnerEnrolmentItemStatus;
 use App\Enums\PaymentMethod;
@@ -379,33 +378,34 @@ it('shows the school list summary on the learner page', function () {
         ->assertSee('Open checklist');
 });
 
-it('updates a catalog amount without changing an existing child list', function () {
+it('updates a catalog name without resetting an existing child list mark', function () {
     $admin = User::factory()->create();
-    $enrolmentItem = EnrolmentItem::factory()->paid()->create([
-        'name' => 'Registration fee',
-        'amount' => '100.00',
-        'kind' => EnrolmentItemKind::Paid,
+    $enrolmentItem = EnrolmentItem::factory()->received()->create([
+        'name' => 'Term 1 toiletries',
+        'description' => 'Soap and toilet paper',
     ]);
-    $learnerItem = LearnerEnrolmentItem::factory()->create([
+    $learnerItem = LearnerEnrolmentItem::factory()->received()->create([
         'enrolment_item_id' => $enrolmentItem->id,
-        'amount' => '100.00',
+        'notes' => 'Brought to school',
     ]);
 
     $this->actingAs($admin)
         ->put('/admin/enrolment-items/'.$enrolmentItem->id, [
-            'name' => 'Registration fee',
-            'amount' => '120.00',
-            'is_active' => '1',
+            'name' => 'Term 1 hygiene pack',
+            'description' => 'Soap, toilet paper, and tissues',
+            'school_class_id' => '',
         ])
-        ->assertRedirect(route('admin.enrolment-items.index'));
+        ->assertRedirect(route('admin.enrolment-items.show', $enrolmentItem));
 
     $this->assertDatabaseHas('enrolment_items', [
         'id' => $enrolmentItem->id,
-        'amount' => '120.00',
+        'name' => 'Term 1 hygiene pack',
+        'description' => 'Soap, toilet paper, and tissues',
     ]);
     $this->assertDatabaseHas('learner_enrolment_items', [
         'id' => $learnerItem->id,
-        'amount' => '100.00',
+        'status' => LearnerEnrolmentItemStatus::Received->value,
+        'notes' => 'Brought to school',
     ]);
 });
 
@@ -432,7 +432,7 @@ it('sorts the school list table by learner', function (string $direction, array 
     'descending' => ['desc', ['Anna Zulu', 'Ben Alpha']],
 ]);
 
-it('makes each list item table row open the edit page', function () {
+it('makes each list item table row open the item page', function () {
     $admin = User::factory()->create();
     $enrolmentItem = EnrolmentItem::factory()->create([
         'name' => 'Clickable list item',
@@ -441,7 +441,8 @@ it('makes each list item table row open the edit page', function () {
     $this->actingAs($admin)
         ->get('/admin/enrolment-items')
         ->assertOk()
-        ->assertSee('data-row-href="'.route('admin.enrolment-items.edit', $enrolmentItem).'"', false);
+        ->assertSee('New list item')
+        ->assertSee('data-row-href="'.route('admin.enrolment-items.show', $enrolmentItem).'"', false);
 });
 
 it('sorts the list items table by item name', function (string $direction, array $order) {

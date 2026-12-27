@@ -30,6 +30,11 @@ class SchoolClass extends Model
         return $this->hasMany(Application::class);
     }
 
+    public function enrolmentItems(): HasMany
+    {
+        return $this->hasMany(EnrolmentItem::class);
+    }
+
     public function teachers(): BelongsToMany
     {
         return $this->belongsToMany(Teacher::class, 'academic_year_school_class_teacher')

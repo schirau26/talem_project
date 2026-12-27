@@ -39,6 +39,7 @@ class AdminNavigation
                 'items' => [
                     ['label' => 'School list', 'route' => 'admin.school-lists.index', 'icon' => 'list', 'match' => ['admin.school-lists.*', 'admin.learner-enrolment-items.*']],
                     ['label' => 'List items', 'route' => 'admin.enrolment-items.index', 'icon' => 'cube', 'match' => ['admin.enrolment-items.*']],
+                    ['label' => 'Class register', 'route' => 'admin.class-register.index', 'icon' => 'clipboard', 'match' => ['admin.class-register.*']],
                 ],
             ],
             [
@@ -63,6 +64,7 @@ class AdminNavigation
                     ['label' => 'Fee schedules', 'route' => 'admin.fee-schedules.index', 'icon' => 'calendar', 'match' => ['admin.fee-schedules.*']],
                     ['label' => 'Payment methods', 'route' => 'admin.payment-methods.index', 'icon' => 'credit-card', 'match' => ['admin.payment-methods.*']],
                     ['label' => 'Academic years', 'route' => 'admin.academic-years.index', 'icon' => 'calendar', 'match' => ['admin.academic-years.*']],
+                    ['label' => 'Term dates', 'route' => 'admin.term-dates.index', 'icon' => 'calendar', 'match' => ['admin.term-dates.*']],
                     ['label' => 'Teachers', 'route' => 'admin.teachers.index', 'icon' => 'users', 'match' => ['admin.teachers.*']],
                     ['label' => 'School list fees', 'route' => 'admin.school-list-fees.index', 'icon' => 'banknotes', 'match' => ['admin.school-list-fees.*']],
                 ],

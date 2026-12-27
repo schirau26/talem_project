@@ -129,6 +129,12 @@ class SchoolClassController extends Controller
             ]);
         }
 
+        if ($schoolClass->enrolmentItems()->exists()) {
+            return back()->withErrors([
+                'school_class' => 'This class cannot be deleted while list items still use it.',
+            ]);
+        }
+
         try {
             $schoolClass->delete();
         } catch (QueryException) {
