@@ -69,11 +69,11 @@ it('creates an outstanding school list when a girl is newly registered', functio
 
     $application = Application::query()->first();
 
-    expect($application->learnerEnrolmentItems()->count())->toBe(3);
-    expect($application->learnerEnrolmentItems()->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(3);
+    expect($application->learnerEnrolmentItems()->count())->toBe(9);
+    expect($application->learnerEnrolmentItems()->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(9);
     $this->assertDatabaseHas('learner_enrolment_items', [
         'application_id' => $application->id,
-        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'toiletries_term_1')->value('id'),
+        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'),
         'status' => LearnerEnrolmentItemStatus::Outstanding->value,
     ]);
     $this->assertDatabaseMissing('enrolment_items', [
@@ -109,7 +109,7 @@ it('starts a re-registration year as outstanding without copying last year', fun
 
     $firstApplication = Application::query()->where('academic_year_id', $firstYear->id)->first();
     $toiletriesItem = $firstApplication->learnerEnrolmentItems()
-        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'toiletries_term_1')->value('id'))
+        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'))
         ->first();
 
     $this->actingAs($admin)
@@ -124,10 +124,10 @@ it('starts a re-registration year as outstanding without copying last year', fun
 
     $nextApplication = Application::query()->where('academic_year_id', $nextYear->id)->first();
 
-    expect($nextApplication->learnerEnrolmentItems()->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(3);
+    expect($nextApplication->learnerEnrolmentItems()->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(9);
     $this->assertDatabaseHas('learner_enrolment_items', [
         'application_id' => $nextApplication->id,
-        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'toiletries_term_1')->value('id'),
+        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'),
         'status' => LearnerEnrolmentItemStatus::Outstanding->value,
     ]);
     $this->assertDatabaseHas('learner_enrolment_items', [
@@ -164,7 +164,7 @@ it('does not reset the school list when an existing application is saved again',
         'is_primary' => true,
     ]);
     $toiletriesItem = $application->learnerEnrolmentItems()
-        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'toiletries_term_1')->value('id'))
+        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'))
         ->first();
 
     $this->actingAs($admin)
@@ -181,7 +181,7 @@ it('does not reset the school list when an existing application is saved again',
         ->put('/admin/applications/'.$application->id, $payload)
         ->assertRedirect();
 
-    expect(LearnerEnrolmentItem::query()->where('application_id', $application->id)->count())->toBe(3);
+    expect(LearnerEnrolmentItem::query()->where('application_id', $application->id)->count())->toBe(9);
     $this->assertDatabaseHas('learner_enrolment_items', [
         'id' => $toiletriesItem->id,
         'status' => LearnerEnrolmentItemStatus::Received->value,
@@ -216,7 +216,7 @@ it('keeps paid marks when an already enrolled application is saved again', funct
         'is_primary' => true,
     ]);
     $toiletriesItem = $application->learnerEnrolmentItems()
-        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'toiletries_term_1')->value('id'))
+        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'))
         ->first();
 
     $this->actingAs($admin)
@@ -482,11 +482,11 @@ it('hides retired catalog items from the live list items page', function () {
     $this->actingAs($admin)
         ->get('/admin/enrolment-items')
         ->assertOk()
-        ->assertSee('Term 1 toiletries')
+        ->assertSee('Term 1 Pine Gel')
         ->assertDontSee('Registration fee');
 });
 
-it('shows three toiletries on a live school list', function () {
+it('shows nine list items on a live school list', function () {
     $this->seed(EnrolmentItemSeeder::class);
     $admin = User::factory()->create();
     $academicYear = AcademicYear::factory()->current()->create([
@@ -511,13 +511,13 @@ it('shows three toiletries on a live school list', function () {
     $this->actingAs($admin)
         ->get('/admin/school-lists?completion=all')
         ->assertOk()
-        ->assertSee('0 / 3 done');
+        ->assertSee('0 / 9 done');
 
     $this->actingAs($admin)
         ->get('/admin/school-lists/'.$application->id)
         ->assertOk()
-        ->assertSee('Term 1 toiletries')
-        ->assertSee('0 / 3 done')
+        ->assertSee('Term 1 Pine Gel')
+        ->assertSee('0 / 9 done')
         ->assertDontSee('Registration fee')
         ->assertDontSee('Amount');
 });

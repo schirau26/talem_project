@@ -30,17 +30,14 @@
         <p class="mt-1 text-sm text-navy/60">Admission records, staff accounts, and fee collections.</p>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <x-metric-card label="Applications" :value="$applicationCount" hint="Admission forms captured" icon="document" />
-        <x-metric-card label="Enrolled learners" :value="$enrolledCount" hint="Saved applications" icon="academic" />
-        <x-metric-card label="Learners" :value="$learnerCount" hint="Learner records on file" icon="users" />
-        <x-metric-card label="Users" :value="$userCount" hint="Accounts that can sign in" icon="user" tone="soft" />
-        <x-metric-card label="Collected this month" :value="'N$ '.$collectedThisMonth" hint="Recorded cash, EFT, and card payments" icon="banknotes" tone="red" />
-        <x-metric-card label="Total arrears" :value="'N$ '.$totalArrears" hint="Overdue unpaid invoice amounts" icon="exclaim" tone="red" />
-        <x-metric-card label="Incomplete school lists" :value="$incompleteSchoolListCount" hint="Children still missing list items" icon="bag" />
-        <x-metric-card label="Open invoices" :value="$openInvoiceCount" hint="Unpaid or partial bills" icon="receipt" />
-        <x-metric-card label="Learners with arrears" :value="$overdueLearnerCount" hint="Children with overdue unpaid invoices" icon="exclaim" />
-        <x-metric-card label="Payments this month" :value="$paymentsThisMonthCount" hint="Recorded payments received this month" icon="credit-card" />
+    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 [perspective:1200px]">
+        <x-metric-card label="Learners" :value="$learnerCount" hint="Learner records on file" icon="users" variant="nature" palette="forest" />
+        <x-metric-card label="Users" :value="$userCount" hint="Accounts that can sign in" icon="user" variant="nature" palette="sky" />
+        <x-metric-card label="Collected this month" :value="'N$ '.$collectedThisMonth" hint="Recorded cash, EFT, and card payments" icon="leaf" variant="nature" palette="leaf" />
+        <x-metric-card label="Total arrears" :value="'N$ '.$totalArrears" hint="Overdue unpaid invoice amounts" icon="sun" variant="nature" palette="clay" />
+        <x-metric-card label="Incomplete school lists" :value="$incompleteSchoolListCount" hint="Children still missing list items" icon="seedling" variant="nature" palette="moss" />
+        <x-metric-card label="Learners with arrears" :value="$overdueLearnerCount" hint="Children with overdue unpaid invoices" icon="heart" variant="nature" palette="sand" />
+        <x-metric-card label="Payments this month" :value="$paymentsThisMonthCount" hint="Recorded payments received this month" icon="droplet" variant="nature" palette="water" />
     </div>
 
     <div class="mt-6 grid gap-6 xl:grid-cols-2">

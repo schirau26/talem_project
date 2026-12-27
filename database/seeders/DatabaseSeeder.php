@@ -25,7 +25,7 @@ class DatabaseSeeder extends Seeder
         );
 
         Setting::setValue('site_name', 'Talem');
-        Setting::setValue('support_email', 'support@talem.test');
+        Setting::setValue('support_email', 'info@talem.co.za');
 
         $this->call([
             ClearApplicationAndFinanceSeeder::class,
@@ -33,11 +33,8 @@ class DatabaseSeeder extends Seeder
             SchoolClassSeeder::class,
             ReceivedPaymentMethodSeeder::class,
             FeeScheduleSeeder::class,
-            EnrolmentItemSeeder::class,
             SchoolListFeeSeeder::class,
-            ApplicationSeeder::class,
-            LearnerEnrolmentItemSeeder::class,
-            PaymentSeeder::class,
+            EnrolmentItemSeeder::class,
         ]);
     }
 }

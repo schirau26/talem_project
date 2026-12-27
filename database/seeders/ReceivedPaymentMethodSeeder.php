@@ -16,6 +16,7 @@ class ReceivedPaymentMethodSeeder extends Seeder
             ['name' => 'Cash', 'requires_reference' => false, 'sort_order' => 1],
             ['name' => 'EFT', 'requires_reference' => true, 'sort_order' => 2],
             ['name' => 'Card', 'requires_reference' => true, 'sort_order' => 3],
+            ['name' => 'Ewallet', 'requires_reference' => false, 'sort_order' => 4],
         ];
 
         foreach ($methods as $method) {

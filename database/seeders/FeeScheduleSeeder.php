@@ -4,29 +4,42 @@ namespace Database\Seeders;
 
 use App\Models\AcademicYear;
 use App\Models\FeeSchedule;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Seeder;
 
 class FeeScheduleSeeder extends Seeder
 {
     /**
-     * Seed the due day for the current academic year.
+     * Seed due day 5 for the current year, 2026, and 2027.
      */
     public function run(): void
     {
-        $academicYear = AcademicYear::query()->where('is_current', true)->first()
-            ?? AcademicYear::query()->first();
+        $academicYearIds = AcademicYear::query()
+            ->where(function (Builder $query): void {
+                $query->where('is_current', true)
+                    ->orWhereIn('name', ['2026', '2027']);
+            })
+            ->pluck('id');
 
-        if ($academicYear === null) {
-            return;
+        if ($academicYearIds->isEmpty()) {
+            $fallbackYearId = AcademicYear::query()->value('id');
+
+            if ($fallbackYearId === null) {
+                return;
+            }
+
+            $academicYearIds = collect([$fallbackYearId]);
         }
 
-        FeeSchedule::query()->updateOrCreate(
-            [
-                'academic_year_id' => $academicYear->id,
-            ],
-            [
-                'due_day' => 5,
-            ],
-        );
+        foreach ($academicYearIds as $academicYearId) {
+            FeeSchedule::query()->updateOrCreate(
+                [
+                    'academic_year_id' => $academicYearId,
+                ],
+                [
+                    'due_day' => 5,
+                ],
+            );
+        }
     }
 }

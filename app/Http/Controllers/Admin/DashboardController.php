@@ -64,7 +64,6 @@ class DashboardController extends Controller
             'collectedThisMonth' => $collectedThisMonth,
             'totalArrears' => $totalArrears,
             'incompleteSchoolListCount' => $incompleteSchoolListCount,
-            'openInvoiceCount' => Invoice::query()->active()->open()->count(),
             'overdueLearnerCount' => $overdueLearnerCount,
             'paymentsThisMonthCount' => Payment::query()
                 ->active()
