@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'application_number',
@@ -114,14 +115,38 @@ class Application extends Model
     }
 
     /**
-     * Build the next searchable application number for a school year.
+     * Temporary unique number used until the database assigns an id.
      */
-    public static function nextNumber(AcademicYear $academicYear): string
+    public static function pendingNumber(): string
     {
-        $sequence = static::query()
-            ->where('academic_year_id', $academicYear->id)
-            ->count() + 1;
+        return 'PENDING-'.Str::ulid();
+    }
 
-        return sprintf('TALEM-%s-%04d', $academicYear->name, $sequence);
+    /**
+     * Build the searchable application number from the academic year and row id.
+     *
+     * Example: year 2027 and id 9 becomes TALEM-2027-0009.
+     */
+    public static function numberFromId(AcademicYear $academicYear, int $id): string
+    {
+        return sprintf('TALEM-%s-%04d', $academicYear->name, $id);
+    }
+
+    /**
+     * Replace the temporary number with the id-based application number.
+     */
+    public function assignNumberFromId(): void
+    {
+        $this->loadMissing('academicYear');
+
+        $academicYear = $this->academicYear;
+
+        if ($academicYear === null) {
+            return;
+        }
+
+        $this->update([
+            'application_number' => static::numberFromId($academicYear, $this->id),
+        ]);
     }
 }

@@ -272,6 +272,129 @@ it('creates an application with learner, guardians, and financial agreement', fu
     ]);
 });
 
+it('assigns an application number from the new application id', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', applicationFormPayload($academicYear, $schoolClass))
+        ->assertRedirect();
+
+    $application = Application::query()->first();
+
+    expect($application)->not->toBeNull()
+        ->and($application->id)->toBe(1)
+        ->and($application->application_number)->toBe('TALEM-2027-0001');
+
+    $this->assertDatabaseHas('applications', [
+        'id' => 1,
+        'application_number' => 'TALEM-2027-0001',
+    ]);
+});
+
+it('does not reuse an application number after an earlier application is deleted', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', applicationFormPayload($academicYear, $schoolClass))
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', [
+            ...applicationFormPayload($academicYear, $schoolClass),
+            'learner' => [
+                'first_names' => 'Ben',
+                'surname' => 'Amutenya',
+                'date_of_birth' => '2020-04-16',
+                'gender' => Gender::Male->value,
+            ],
+        ])
+        ->assertRedirect();
+
+    $firstApplication = Application::query()->where('application_number', 'TALEM-2027-0001')->first();
+    $secondApplication = Application::query()->where('application_number', 'TALEM-2027-0002')->first();
+
+    expect($firstApplication)->not->toBeNull()
+        ->and($secondApplication)->not->toBeNull();
+
+    $this->actingAs($admin)
+        ->delete('/admin/applications/'.$firstApplication->id)
+        ->assertRedirect('/admin/applications');
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', [
+            ...applicationFormPayload($academicYear, $schoolClass),
+            'learner' => [
+                'first_names' => 'Cara',
+                'surname' => 'Nghidinwa',
+                'date_of_birth' => '2020-05-17',
+                'gender' => Gender::Female->value,
+            ],
+        ])
+        ->assertRedirect();
+
+    $this->assertModelMissing($firstApplication);
+    $this->assertDatabaseHas('applications', [
+        'id' => $secondApplication->id,
+        'application_number' => 'TALEM-2027-0002',
+    ]);
+    $this->assertDatabaseHas('applications', [
+        'application_number' => 'TALEM-2027-0003',
+    ]);
+    $this->assertDatabaseMissing('applications', [
+        'application_number' => 'TALEM-2027-0001',
+    ]);
+});
+
+it('keeps the application number when the application is updated', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', applicationFormPayload($academicYear, $schoolClass))
+        ->assertRedirect();
+
+    $application = Application::query()->first();
+    $guardian = $application?->learner?->guardians()->first();
+
+    expect($application)->not->toBeNull()
+        ->and($guardian)->not->toBeNull()
+        ->and($application->application_number)->toBe('TALEM-2027-0001');
+
+    $this->actingAs($admin)
+        ->put('/admin/applications/'.$application->id, [
+            'learner' => [
+                'first_names' => $application->learner->first_names,
+                'surname' => $application->learner->surname,
+                'date_of_birth' => $application->learner->date_of_birth->toDateString(),
+                'gender' => $application->learner->gender->value,
+            ],
+            'primary_guardian' => [
+                'id' => $guardian->id,
+                'first_names' => $guardian->first_names,
+                'surname' => $guardian->surname,
+            ],
+            'academic_year_id' => $academicYear->id,
+            'school_class_id' => $schoolClass->id,
+            'health_condition' => 'Updated notes',
+            'financial_agreement' => [
+                'payment_method' => PaymentMethod::Monthly->value,
+                'amount_per_month' => '500.00',
+            ],
+        ])
+        ->assertRedirect(route('admin.applications.show', $application));
+
+    $this->assertDatabaseHas('applications', [
+        'id' => $application->id,
+        'application_number' => 'TALEM-2027-0001',
+        'health_condition' => 'Updated notes',
+    ]);
+});
+
 it('rejects an application form with a missing learner surname', function () {
     $admin = User::factory()->create();
     $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);

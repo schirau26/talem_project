@@ -57,8 +57,9 @@ class SaveApplication
             ];
 
             if ($isNewApplication) {
-                $applicationData['application_number'] = Application::nextNumber($academicYear);
+                $applicationData['application_number'] = Application::pendingNumber();
                 $application = Application::query()->create($applicationData);
+                $application->assignNumberFromId();
             } else {
                 $application->update($applicationData);
             }
