@@ -167,6 +167,8 @@ it('lists archived records on management archive pages and hides them from live 
         ->get('/admin/archives/documents')
         ->assertOk()
         ->assertSee($history['archivedApplication']->application_number)
+        ->assertSee('Parent ID')
+        ->assertSee('Child birth certificate')
         ->assertSee('Download PDF');
 
     $this->actingAs($history['admin'])
@@ -260,4 +262,34 @@ it('still downloads documents that belong to an archived application', function 
         ->get(route('admin.applications.documents.application-form', $history['archivedApplication']))
         ->assertOk()
         ->assertDownload($history['archivedApplication']->application_number.'-application-form.pdf');
+});
+
+it('lists an archived application that only has a parent ID or birth certificate', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->create();
+    $parentIdPath = 'applications/1/parent-id.jpg';
+    $birthCertificatePath = 'applications/1/birth-certificate.pdf';
+    Storage::disk('local')->put($parentIdPath, 'parent-id');
+    Storage::disk('local')->put($birthCertificatePath, 'birth-certificate');
+
+    $application = Application::factory()->create([
+        'application_number' => 'TALEM-2026-0099',
+        'archived_at' => now(),
+        'parent_id_document_path' => $parentIdPath,
+        'birth_certificate_path' => $birthCertificatePath,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/archives/documents')
+        ->assertOk()
+        ->assertSee('TALEM-2026-0099')
+        ->assertSee('Parent ID')
+        ->assertSee('Child birth certificate')
+        ->assertSee(route('admin.applications.documents.parent-id', $application), false)
+        ->assertSee(route('admin.applications.documents.birth-certificate', $application), false);
+
+    $this->actingAs($admin)
+        ->get(route('admin.applications.documents.parent-id', $application))
+        ->assertDownload('TALEM-2026-0099-parent-id.jpg');
 });

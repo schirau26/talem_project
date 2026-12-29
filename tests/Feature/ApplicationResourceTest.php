@@ -782,7 +782,9 @@ it('shows the application view as a profile card with learner details', function
         ->assertSee('Medical information')
         ->assertSee('Financial agreement')
         ->assertSee('Declaration')
-        ->assertSee('Attachments');
+        ->assertSee('Attachments')
+        ->assertSee('Parent ID')
+        ->assertSee('Child birth certificate');
 });
 
 it('creates an application without uploaded PDFs', function () {
@@ -798,7 +800,9 @@ it('creates an application without uploaded PDFs', function () {
 
     expect($application)->not->toBeNull()
         ->and($application->application_form_path)->toBeNull()
-        ->and($application->financial_agreement_path)->toBeNull();
+        ->and($application->financial_agreement_path)->toBeNull()
+        ->and($application->parent_id_document_path)->toBeNull()
+        ->and($application->birth_certificate_path)->toBeNull();
 
     $this->actingAs($admin)
         ->get(route('admin.applications.show', $application))
@@ -836,6 +840,60 @@ it('stores uploaded application form and finance agreement PDFs', function () {
         ->get(route('admin.applications.show', $application))
         ->assertOk()
         ->assertSee('Download PDF');
+});
+
+it('stores uploaded parent ID and child birth certificate files', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', [
+            ...applicationFormPayload($academicYear, $schoolClass),
+            'parent_id_document' => UploadedFile::fake()->image('parent-id.jpg'),
+            'birth_certificate' => UploadedFile::fake()->create('birth-certificate.pdf', 90, 'application/pdf'),
+        ])
+        ->assertRedirect();
+
+    $application = Application::query()->first();
+
+    expect($application)->not->toBeNull()
+        ->and($application->parent_id_document_path)->not->toBeNull()
+        ->and($application->birth_certificate_path)->not->toBeNull();
+
+    Storage::disk('local')->assertExists($application->parent_id_document_path);
+    Storage::disk('local')->assertExists($application->birth_certificate_path);
+
+    $this->actingAs($admin)
+        ->get(route('admin.applications.show', $application))
+        ->assertOk()
+        ->assertSee('Parent ID')
+        ->assertSee('Child birth certificate')
+        ->assertSee('Download');
+});
+
+it('rejects a parent ID upload that is not a PDF or image', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->from('/admin/applications/create')
+        ->post('/admin/applications', [
+            ...applicationFormPayload($academicYear, $schoolClass),
+            'parent_id_document' => UploadedFile::fake()->create('notes.txt', 20, 'text/plain'),
+        ])
+        ->assertRedirect('/admin/applications/create')
+        ->assertSessionHasErrors([
+            'parent_id_document' => 'The parent ID must be a PDF, JPG, PNG, or WebP file.',
+        ]);
+
+    $this->assertDatabaseCount('applications', 0);
+    Storage::disk('local')->assertEmpty();
 });
 
 it('rejects a non-PDF application form upload', function () {
@@ -899,6 +957,45 @@ it('replaces an uploaded PDF when the application is edited', function () {
     Storage::disk('local')->assertExists($application->application_form_path);
 });
 
+it('replaces an uploaded parent ID when the application is edited', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create(['name' => '2027']);
+    $schoolClass = SchoolClass::factory()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', [
+            ...applicationFormPayload($academicYear, $schoolClass),
+            'parent_id_document' => UploadedFile::fake()->image('original-parent-id.jpg'),
+        ])
+        ->assertRedirect();
+
+    $application = Application::query()->first();
+    $originalPath = $application->parent_id_document_path;
+    $guardian = Guardian::factory()->create();
+    $application->learner->guardians()->sync([
+        $guardian->id => [
+            'relationship' => 'Mother',
+            'is_primary' => true,
+        ],
+    ]);
+
+    $this->actingAs($admin)
+        ->put('/admin/applications/'.$application->id, [
+            ...applicationFormPayload($academicYear, $schoolClass, $application->learner, $guardian),
+            'parent_id_document' => UploadedFile::fake()->create('replacement-parent-id.pdf', 80, 'application/pdf'),
+        ])
+        ->assertRedirect(route('admin.applications.show', $application));
+
+    $application->refresh();
+
+    expect($application->parent_id_document_path)->not->toBe($originalPath);
+
+    Storage::disk('local')->assertMissing($originalPath);
+    Storage::disk('local')->assertExists($application->parent_id_document_path);
+});
+
 it('lets a signed-in admin download uploaded application PDFs', function () {
     Storage::fake('local');
 
@@ -921,6 +1018,30 @@ it('lets a signed-in admin download uploaded application PDFs', function () {
     $this->actingAs($admin)
         ->get(route('admin.applications.documents.financial-agreement', $application))
         ->assertDownload('TALEM-2027-0001-financial-agreement.pdf');
+});
+
+it('lets a signed-in admin download uploaded parent ID and birth certificate files', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->create();
+    $parentIdPath = 'applications/1/parent-id.jpg';
+    $birthCertificatePath = 'applications/1/birth-certificate.pdf';
+    Storage::disk('local')->put($parentIdPath, 'parent-id');
+    Storage::disk('local')->put($birthCertificatePath, 'birth-certificate');
+
+    $application = Application::factory()->create([
+        'application_number' => 'TALEM-2027-0001',
+        'parent_id_document_path' => $parentIdPath,
+        'birth_certificate_path' => $birthCertificatePath,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.applications.documents.parent-id', $application))
+        ->assertDownload('TALEM-2027-0001-parent-id.jpg');
+
+    $this->actingAs($admin)
+        ->get(route('admin.applications.documents.birth-certificate', $application))
+        ->assertDownload('TALEM-2027-0001-birth-certificate.pdf');
 });
 
 it('redirects guests away from application PDF downloads', function () {
@@ -947,12 +1068,18 @@ it('deletes stored PDFs when an application is deleted', function () {
     $admin = User::factory()->create();
     $applicationFormPath = 'applications/1/application-form.pdf';
     $financialAgreementPath = 'applications/1/financial-agreement.pdf';
+    $parentIdPath = 'applications/1/parent-id.jpg';
+    $birthCertificatePath = 'applications/1/birth-certificate.pdf';
     Storage::disk('local')->put($applicationFormPath, 'application-form');
     Storage::disk('local')->put($financialAgreementPath, 'financial-agreement');
+    Storage::disk('local')->put($parentIdPath, 'parent-id');
+    Storage::disk('local')->put($birthCertificatePath, 'birth-certificate');
 
     $application = Application::factory()->create([
         'application_form_path' => $applicationFormPath,
         'financial_agreement_path' => $financialAgreementPath,
+        'parent_id_document_path' => $parentIdPath,
+        'birth_certificate_path' => $birthCertificatePath,
     ]);
 
     $this->actingAs($admin)
@@ -962,6 +1089,8 @@ it('deletes stored PDFs when an application is deleted', function () {
     $this->assertModelMissing($application);
     Storage::disk('local')->assertMissing($applicationFormPath);
     Storage::disk('local')->assertMissing($financialAgreementPath);
+    Storage::disk('local')->assertMissing($parentIdPath);
+    Storage::disk('local')->assertMissing($birthCertificatePath);
 });
 
 /**

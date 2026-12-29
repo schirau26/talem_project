@@ -5,7 +5,8 @@
 @section('content')
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 class="font-display text-2xl font-bold">{{ $user->name }}</h1>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('admin.users.index') }}" class="ui-btn-secondary">Back to users</a>
             <a href="{{ route('admin.users.edit', $user) }}" class="ui-btn-primary">Edit</a>
             @can('delete', $user)
                 <form method="POST" action="{{ route('admin.users.destroy', $user) }}" data-confirm="Delete this user?">

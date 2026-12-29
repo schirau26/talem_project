@@ -255,7 +255,7 @@
 
     <section class="ui-panel">
         <h2 class="font-display text-lg font-bold">Attachments</h2>
-        <p class="mt-1 text-sm text-navy/60">Optional. Upload the signed PDFs.</p>
+        <p class="mt-1 text-sm text-navy/60">Optional. Upload the signed PDFs, parent ID, and child birth certificate.</p>
         <div class="mt-4 grid gap-4 md:grid-cols-2">
             <label class="flex flex-col gap-1 text-sm">
                 <span>Signed application form (PDF)</span>
@@ -269,6 +269,20 @@
                 <input type="file" name="financial_agreement_document" accept="application/pdf" class="ui-input" data-max-kilobytes="10240" data-file-label="signed finance agreement">
                 @if ($isEditing && filled($application->financial_agreement_path))
                     <a href="{{ route('admin.applications.documents.financial-agreement', $application) }}" class="ui-link">Download current finance agreement</a>
+                @endif
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+                <span>Parent ID</span>
+                <input type="file" name="parent_id_document" accept="application/pdf,image/jpeg,image/png,image/webp" class="ui-input" data-max-kilobytes="10240" data-file-label="parent ID">
+                @if ($isEditing && filled($application->parent_id_document_path))
+                    <a href="{{ route('admin.applications.documents.parent-id', $application) }}" class="ui-link">Download current parent ID</a>
+                @endif
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+                <span>Child birth certificate</span>
+                <input type="file" name="birth_certificate" accept="application/pdf,image/jpeg,image/png,image/webp" class="ui-input" data-max-kilobytes="10240" data-file-label="child birth certificate">
+                @if ($isEditing && filled($application->birth_certificate_path))
+                    <a href="{{ route('admin.applications.documents.birth-certificate', $application) }}" class="ui-link">Download current child birth certificate</a>
                 @endif
             </label>
         </div>

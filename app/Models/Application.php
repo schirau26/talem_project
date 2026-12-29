@@ -26,6 +26,8 @@ use Illuminate\Support\Str;
     'signed_by_guardian_id',
     'application_form_path',
     'financial_agreement_path',
+    'parent_id_document_path',
+    'birth_certificate_path',
     'archived_at',
 ])]
 class Application extends Model

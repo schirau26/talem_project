@@ -52,6 +52,10 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
         ->name('applications.documents.application-form');
     Route::get('/applications/{application}/documents/financial-agreement', [ApplicationController::class, 'downloadFinancialAgreement'])
         ->name('applications.documents.financial-agreement');
+    Route::get('/applications/{application}/documents/parent-id', [ApplicationController::class, 'downloadParentIdDocument'])
+        ->name('applications.documents.parent-id');
+    Route::get('/applications/{application}/documents/birth-certificate', [ApplicationController::class, 'downloadBirthCertificate'])
+        ->name('applications.documents.birth-certificate');
     Route::resource('learners', LearnerController::class)->except(['create', 'store']);
     Route::get('/learners/{learner}/passport-photo', [LearnerController::class, 'passportPhoto'])
         ->name('learners.passport-photo');

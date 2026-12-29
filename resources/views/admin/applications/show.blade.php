@@ -6,6 +6,7 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 class="font-display text-2xl font-bold">{{ $application->application_number }}</h1>
         <div class="flex flex-wrap gap-3">
+            <a href="{{ $application->isArchived() ? route('admin.archives.applications.index') : route('admin.applications.index') }}" class="ui-btn-secondary">Back to applications</a>
             @if ($application->learner)
                 <a href="{{ route('admin.invoices.index', ['learner_id' => $application->learner_id]) }}" class="ui-btn-secondary">Invoice</a>
                 <a href="{{ route('admin.invoices.index', ['learner_id' => $application->learner_id, 'overdue' => 1]) }}" class="ui-btn-secondary">Arrears</a>
@@ -176,6 +177,20 @@
                 <x-learner-info-item icon="receipt" label="Finance agreement">
                     @if (filled($application->financial_agreement_path))
                         <a href="{{ route('admin.applications.documents.financial-agreement', $application) }}" class="ui-link">Download PDF</a>
+                    @else
+                        No file uploaded
+                    @endif
+                </x-learner-info-item>
+                <x-learner-info-item icon="user" label="Parent ID">
+                    @if (filled($application->parent_id_document_path))
+                        <a href="{{ route('admin.applications.documents.parent-id', $application) }}" class="ui-link">Download</a>
+                    @else
+                        No file uploaded
+                    @endif
+                </x-learner-info-item>
+                <x-learner-info-item icon="document" label="Child birth certificate">
+                    @if (filled($application->birth_certificate_path))
+                        <a href="{{ route('admin.applications.documents.birth-certificate', $application) }}" class="ui-link">Download</a>
                     @else
                         No file uploaded
                     @endif

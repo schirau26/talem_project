@@ -5,7 +5,8 @@
 @section('content')
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 class="font-display text-2xl font-bold">{{ $feeSchedule->academicYear?->name }}</h1>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('admin.fee-schedules.index') }}" class="ui-btn-secondary">Back to fee schedules</a>
             <a href="{{ route('admin.fee-schedules.edit', $feeSchedule) }}" class="ui-btn-primary">Edit</a>
             <form method="POST" action="{{ route('admin.fee-schedules.destroy', $feeSchedule) }}" data-confirm="Delete this fee schedule? Issued invoices will stay unchanged.">
                 @csrf

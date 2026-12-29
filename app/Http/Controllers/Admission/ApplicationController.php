@@ -152,6 +152,24 @@ class ApplicationController extends Controller
         );
     }
 
+    public function downloadParentIdDocument(Application $application): StreamedResponse
+    {
+        return $this->downloadDocument(
+            $application,
+            $application->parent_id_document_path,
+            $application->application_number.'-parent-id',
+        );
+    }
+
+    public function downloadBirthCertificate(Application $application): StreamedResponse
+    {
+        return $this->downloadDocument(
+            $application,
+            $application->birth_certificate_path,
+            $application->application_number.'-birth-certificate',
+        );
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -327,6 +345,11 @@ class ApplicationController extends Controller
         $this->authorize('view', $application);
 
         abort_if(blank($path) || Storage::disk('local')->missing($path), 404);
+
+        if (! str_contains(basename($downloadName), '.')) {
+            $extension = pathinfo($path, PATHINFO_EXTENSION);
+            $downloadName = filled($extension) ? $downloadName.'.'.$extension : $downloadName;
+        }
 
         return Storage::disk('local')->download($path, $downloadName);
     }

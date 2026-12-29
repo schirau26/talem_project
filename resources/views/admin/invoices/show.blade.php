@@ -8,9 +8,12 @@
             <h1 class="font-display text-2xl font-bold">{{ $invoice->description }}</h1>
             <p class="mt-1 text-sm text-navy/60">{{ $invoice->learner?->filterLabel() }}</p>
         </div>
-        @if ($invoice->learner && ! $invoice->isArchived())
-            <a href="{{ route('admin.payments.create', ['learner_id' => $invoice->learner_id]) }}" class="ui-btn-primary">Record payment</a>
-        @endif
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ $invoice->isArchived() ? route('admin.archives.invoices.index') : route('admin.invoices.index') }}" class="ui-btn-secondary">Back to invoices</a>
+            @if ($invoice->learner && ! $invoice->isArchived())
+                <a href="{{ route('admin.payments.create', ['learner_id' => $invoice->learner_id]) }}" class="ui-btn-primary">Record payment</a>
+            @endif
+        </div>
     </div>
 
     <section class="ui-panel">

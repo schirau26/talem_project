@@ -5,7 +5,8 @@
 @section('content')
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 class="font-display text-2xl font-bold">{{ $guardian->full_name }}</h1>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('admin.guardians.index') }}" class="ui-btn-secondary">Back to guardians</a>
             <a href="{{ route('admin.guardians.edit', $guardian) }}" class="ui-btn-primary">Edit</a>
             <form method="POST" action="{{ route('admin.guardians.destroy', $guardian) }}" data-confirm="Delete this guardian? A parent linked to a child can only be removed by deleting the application, and only when they have no other child.">
                 @csrf

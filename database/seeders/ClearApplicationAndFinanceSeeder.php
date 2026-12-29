@@ -55,6 +55,8 @@ class ClearApplicationAndFinanceSeeder extends Seeder
         return collect()
             ->merge(Application::query()->pluck('application_form_path'))
             ->merge(Application::query()->pluck('financial_agreement_path'))
+            ->merge(Application::query()->pluck('parent_id_document_path'))
+            ->merge(Application::query()->pluck('birth_certificate_path'))
             ->merge(Learner::query()->pluck('passport_photo_path'))
             ->merge(Payment::query()->pluck('receipt_path'))
             ->merge(Teacher::query()->pluck('profile_photo_path'))

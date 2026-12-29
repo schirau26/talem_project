@@ -5,7 +5,7 @@
 @section('content')
     <div class="mb-6">
         <h1 class="font-display text-2xl font-bold">Archived documents</h1>
-        <p class="mt-1 text-sm text-navy/60">Download application forms and finance agreements from archived years.</p>
+        <p class="mt-1 text-sm text-navy/60">Download application forms, finance agreements, parent IDs, and birth certificates from archived years.</p>
     </div>
 
     <form method="GET" action="{{ route('admin.archives.documents.index') }}" class="mb-4 grid gap-3 ui-panel md:grid-cols-3">
@@ -34,6 +34,8 @@
                     <th class="px-4 py-3 font-medium">Year</th>
                     <th class="px-4 py-3 font-medium">Application form</th>
                     <th class="px-4 py-3 font-medium">Finance agreement</th>
+                    <th class="px-4 py-3 font-medium">Parent ID</th>
+                    <th class="px-4 py-3 font-medium">Child birth certificate</th>
                 </tr>
             </thead>
             <tbody>
@@ -60,10 +62,24 @@
                                 -
                             @endif
                         </td>
+                        <td class="px-4 py-3">
+                            @if (filled($application->parent_id_document_path))
+                                <a href="{{ route('admin.applications.documents.parent-id', $application) }}" class="ui-link">Download</a>
+                            @else
+                                -
+                            @endif
+                        </td>
+                        <td class="px-4 py-3">
+                            @if (filled($application->birth_certificate_path))
+                                <a href="{{ route('admin.applications.documents.birth-certificate', $application) }}" class="ui-link">Download</a>
+                            @else
+                                -
+                            @endif
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-8 text-center text-navy/60">No archived documents found.</td>
+                        <td colspan="7" class="px-4 py-8 text-center text-navy/60">No archived documents found.</td>
                     </tr>
                 @endforelse
             </tbody>

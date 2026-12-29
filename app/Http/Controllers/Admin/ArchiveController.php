@@ -187,7 +187,9 @@ class ArchiveController extends Controller
             ->with(['learner', 'academicYear', 'schoolClass'])
             ->where(function (Builder $query): void {
                 $query->whereNotNull('application_form_path')
-                    ->orWhereNotNull('financial_agreement_path');
+                    ->orWhereNotNull('financial_agreement_path')
+                    ->orWhereNotNull('parent_id_document_path')
+                    ->orWhereNotNull('birth_certificate_path');
             })
             ->when($request->filled('learner_id'), fn (Builder $query) => $query->where('learner_id', $request->integer('learner_id')))
             ->when($request->filled('student_number'), function (Builder $query) use ($request): void {

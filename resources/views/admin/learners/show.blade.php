@@ -6,6 +6,7 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 class="font-display text-2xl font-bold">{{ $learner->full_name }}</h1>
         <div class="flex flex-wrap gap-3">
+            <a href="{{ route('admin.learners.index') }}" class="ui-btn-secondary">Back to learners</a>
             <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Invoice</a>
             <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id, 'overdue' => 1]) }}" class="ui-btn-secondary">Arrears</a>
             @if ($hasArrears)

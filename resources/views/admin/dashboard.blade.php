@@ -6,19 +6,22 @@
 @section('content')
     <x-slider class="mb-6" :slides="[
         [
-            'image' => 'images/heroes/dashboard.jpg',
+            'image' => 'images/heroes/dashboard-1.jpg',
+            'position' => 'object-[center_38%]',
             'eyebrow' => 'School overview',
             'title' => 'Today at '.$siteName,
             'text' => 'Admission records, enrolment lists, and fee collections in one staff dashboard.',
         ],
         [
-            'image' => 'images/heroes/admissions.jpg',
+            'image' => 'images/heroes/dashboard-2.jpg',
+            'position' => 'object-[center_28%]',
             'eyebrow' => 'Admissions',
             'title' => $applicationCount.' applications on file',
             'text' => $enrolledCount.' enrolled learners · '.$learnerCount.' learner records.',
         ],
         [
-            'image' => 'images/heroes/finance.jpg',
+            'image' => 'images/heroes/dashboard-3.jpg',
+            'position' => 'object-[center_45%]',
             'eyebrow' => 'Finance',
             'title' => 'N$ '.$collectedThisMonth.' collected this month',
             'text' => 'Total arrears currently stand at N$ '.$totalArrears.'.',
