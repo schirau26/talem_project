@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admission;
 
+use App\Actions\AssignLearnerStudentNumber;
+use App\Actions\GenerateLearnerArrearsStatement;
+use App\Actions\GenerateLearnerEnrolmentItems;
 use App\Enums\Gender;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLearnerRequest;
@@ -9,11 +12,13 @@ use App\Models\Application;
 use App\Models\Guardian;
 use App\Models\Learner;
 use App\Models\SchoolClass;
+use App\Support\LearnerAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use RuntimeException;
@@ -21,7 +26,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LearnerController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|StreamedResponse
     {
         $this->authorize('viewAny', Learner::class);
 
@@ -31,10 +36,16 @@ class LearnerController extends Controller
             ? $this->learnerSortDirection($request)
             : 'asc';
 
-        $learners = Learner::query()
+        $filteredLearners = Learner::query()
             ->with(['applications.academicYear', 'applications.schoolClass'])
             ->tap(fn (Builder $query) => $this->applyLearnerFilters($query, $request))
-            ->tap(fn (Builder $query) => $this->applyLearnerSort($query, $sort, $direction))
+            ->tap(fn (Builder $query) => $this->applyLearnerSort($query, $sort, $direction));
+
+        if ($request->boolean('export')) {
+            return $this->csv($filteredLearners->get());
+        }
+
+        $learners = $filteredLearners
             ->paginate(10)
             ->withQueryString();
 
@@ -48,17 +59,22 @@ class LearnerController extends Controller
         ]);
     }
 
-    public function show(Learner $learner): View
+    public function show(Learner $learner, GenerateLearnerEnrolmentItems $generateLearnerEnrolmentItems): View
     {
         $this->authorize('view', $learner);
+
+        $currentApplication = $learner->currentApplication();
+
+        if ($currentApplication !== null && ! $currentApplication->isArchived()) {
+            $generateLearnerEnrolmentItems->handle($currentApplication);
+        }
 
         $learner->load([
             'guardians',
             'applications.academicYear',
             'applications.schoolClass',
-            'learnerEnrolmentItems.enrolmentItem',
-            'learnerEnrolmentItems.academicYear',
-            'learnerEnrolmentItems.application',
+            'invoices.allocations.payment',
+            'learnerEnrolmentItems' => fn ($query) => $query->active()->forCurrentCatalog()->with(['enrolmentItem', 'academicYear', 'application']),
         ]);
 
         return view('admin.learners.show', [
@@ -67,6 +83,7 @@ class LearnerController extends Controller
             'primaryGuardian' => $learner->guardians->first(
                 fn (Guardian $guardian): bool => (bool) $guardian->pivot?->is_primary,
             ),
+            'hasArrears' => LearnerAccount::compare($learner->arrearsAmount(), '0.00') > 0,
         ]);
     }
 
@@ -80,7 +97,7 @@ class LearnerController extends Controller
         ]);
     }
 
-    public function update(UpdateLearnerRequest $request, Learner $learner): RedirectResponse
+    public function update(UpdateLearnerRequest $request, Learner $learner, AssignLearnerStudentNumber $assignLearnerStudentNumber): RedirectResponse
     {
         $attributes = Arr::except($request->validated(), ['passport_photo']);
         $photo = $request->file('passport_photo');
@@ -90,10 +107,28 @@ class LearnerController extends Controller
         }
 
         $learner->update($attributes);
+        $assignLearnerStudentNumber->handle($learner->fresh() ?? $learner);
 
         return redirect()
             ->route('admin.learners.show', $learner)
             ->with('status', 'Learner updated.');
+    }
+
+    public function arrearsStatement(Learner $learner, GenerateLearnerArrearsStatement $generateLearnerArrearsStatement): StreamedResponse
+    {
+        $this->authorize('view', $learner);
+
+        $learner->load(['invoices.allocations.payment']);
+
+        abort_if(LearnerAccount::compare($learner->arrearsAmount(), '0.00') <= 0, 404);
+
+        $pdf = $generateLearnerArrearsStatement->handle($learner);
+
+        return response()->streamDownload(function () use ($pdf): void {
+            echo $pdf;
+        }, $generateLearnerArrearsStatement->downloadName($learner), [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function passportPhoto(Learner $learner): StreamedResponse
@@ -127,8 +162,23 @@ class LearnerController extends Controller
     {
         $query
             ->when($request->filled('learner_id'), fn (Builder $query) => $query->where('id', $request->integer('learner_id')))
-            ->when($request->filled('first_names'), fn (Builder $query) => $query->where('first_names', 'like', '%'.$request->string('first_names')->toString().'%'))
-            ->when($request->filled('surname'), fn (Builder $query) => $query->where('surname', 'like', '%'.$request->string('surname')->toString().'%'))
+            ->when($request->filled('student_number'), fn (Builder $query) => $query->studentNumber($request->string('student_number')->toString()))
+            ->when($request->filled('first_names'), function (Builder $query) use ($request): void {
+                $term = $request->string('first_names')->toString();
+
+                $query->where(function (Builder $query) use ($term): void {
+                    $query->where('first_names', 'like', '%'.$term.'%')
+                        ->orWhere('student_number', 'like', '%'.$term.'%');
+                });
+            })
+            ->when($request->filled('surname'), function (Builder $query) use ($request): void {
+                $term = $request->string('surname')->toString();
+
+                $query->where(function (Builder $query) use ($term): void {
+                    $query->where('surname', 'like', '%'.$term.'%')
+                        ->orWhere('student_number', 'like', '%'.$term.'%');
+                });
+            })
             ->when($request->filled('date_of_birth'), fn (Builder $query) => $query->whereDate('date_of_birth', $request->string('date_of_birth')->toString()))
             ->when($request->filled('school_class_id'), fn (Builder $query) => $query->where(
                 $this->currentApplicationValueQuery('applications.school_class_id'),
@@ -184,7 +234,7 @@ class LearnerController extends Controller
      */
     protected function learnerSortableColumns(): array
     {
-        return ['first_names', 'surname', 'date_of_birth', 'age', 'gender', 'class_type'];
+        return ['student_number', 'first_names', 'surname', 'date_of_birth', 'age', 'gender', 'class_type'];
     }
 
     protected function learnerSortDirection(Request $request): string
@@ -204,6 +254,7 @@ class LearnerController extends Controller
             ->join('academic_years', 'academic_years.id', '=', 'applications.academic_year_id')
             ->join('school_classes', 'school_classes.id', '=', 'applications.school_class_id')
             ->whereColumn('applications.learner_id', 'learners.id')
+            ->whereNull('applications.archived_at')
             ->orderByDesc('academic_years.is_current')
             ->orderByDesc('academic_years.name')
             ->limit(1);
@@ -227,5 +278,37 @@ class LearnerController extends Controller
         }
 
         return $storedPath;
+    }
+
+    /**
+     * @param  Collection<int, Learner>  $learners
+     */
+    protected function csv(Collection $learners): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($learners): void {
+            $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                return;
+            }
+
+            fputcsv($handle, ['Student number', 'Name(s)', 'Surname', 'Date of birth', 'Age', 'Gender', 'Class type']);
+
+            foreach ($learners as $learner) {
+                fputcsv($handle, [
+                    $learner->student_number ?? '',
+                    $learner->first_names,
+                    $learner->surname,
+                    $learner->date_of_birth?->toDateString() ?? '',
+                    $learner->age ?? '-',
+                    $learner->gender?->getLabel() ?? '',
+                    $learner->currentApplication()?->schoolClass?->name ?: '-',
+                ]);
+            }
+
+            fclose($handle);
+        }, 'learners.csv', [
+            'Content-Type' => 'text/csv',
+        ]);
     }
 }

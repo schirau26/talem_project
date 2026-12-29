@@ -30,4 +30,12 @@ class SchoolClassFactory extends Factory
             'sort_order' => 1,
         ]);
     }
+
+    public function ecd(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'name' => 'Early Childhood Development (ECD)',
+            'sort_order' => 2,
+        ]);
+    }
 }

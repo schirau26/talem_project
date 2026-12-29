@@ -8,26 +8,32 @@ use Illuminate\Database\Seeder;
 class AcademicYearSeeder extends Seeder
 {
     /**
-     * Seed the 2026 admission year as the current school year.
+     * Seed the 2026 and 2027 admission years without removing other school years.
      */
     public function run(): void
     {
-        AcademicYear::query()->update(['is_current' => false]);
+        $currentYearExists = AcademicYear::query()->where('is_current', true)->exists();
 
-        AcademicYear::query()->updateOrCreate(
+        $academicYear = AcademicYear::query()->firstOrCreate(
             ['name' => '2026'],
             [
                 'starts_on' => '2026-01-01',
                 'ends_on' => '2026-12-31',
-                'is_current' => true,
+                'is_current' => ! $currentYearExists,
             ],
         );
 
-        AcademicYear::query()
-            ->where('name', '!=', '2026')
-            ->whereDoesntHave('applications')
-            ->whereDoesntHave('invoices')
-            ->whereDoesntHave('feeSchedules')
-            ->delete();
+        AcademicYear::query()->firstOrCreate(
+            ['name' => '2027'],
+            [
+                'starts_on' => '2027-01-01',
+                'ends_on' => '2027-12-31',
+                'is_current' => false,
+            ],
+        );
+
+        if (! AcademicYear::query()->where('is_current', true)->exists()) {
+            $academicYear->update(['is_current' => true]);
+        }
     }
 }

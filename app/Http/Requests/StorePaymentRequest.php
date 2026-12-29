@@ -2,9 +2,10 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ReceivedPaymentMethod;
 use App\Models\Learner;
 use App\Models\Payment;
+use App\Support\LearnerAccount;
+use App\Support\PaymentItemChoice;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,8 +22,11 @@ class StorePaymentRequest extends FormRequest
     {
         $this->merge([
             'guardian_id' => filled($this->input('guardian_id')) ? $this->input('guardian_id') : null,
-            'reference' => filled($this->input('reference')) ? $this->input('reference') : null,
             'notes' => filled($this->input('notes')) ? $this->input('notes') : null,
+            'items' => array_values(array_filter(
+                array_map(strval(...), (array) $this->input('items', [])),
+                fn (string $item): bool => $item !== '',
+            )),
         ]);
     }
 
@@ -35,18 +39,15 @@ class StorePaymentRequest extends FormRequest
             'learner_id' => ['required', 'integer', 'exists:learners,id'],
             'guardian_id' => ['nullable', 'integer', 'exists:guardians,id'],
             'amount' => ['required', 'numeric', 'gt:0'],
-            'method' => ['required', Rule::enum(ReceivedPaymentMethod::class)],
-            'paid_on' => ['required', 'date'],
-            'reference' => [
-                Rule::requiredIf(fn (): bool => in_array($this->input('method'), [
-                    ReceivedPaymentMethod::Eft->value,
-                    ReceivedPaymentMethod::Card->value,
-                ], true)),
-                'nullable',
-                'string',
-                'max:255',
+            'method' => [
+                'required',
+                'integer',
+                Rule::exists('payment_methods', 'id')->where('is_active', true),
             ],
+            'paid_on' => ['required', 'date'],
             'notes' => ['nullable', 'string'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*' => ['required', 'string', 'max:255'],
         ];
     }
 
@@ -56,7 +57,9 @@ class StorePaymentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reference.required' => 'Enter the EFT or card reference.',
+            'method.exists' => 'Choose an active payment method.',
+            'items.required' => 'Choose at least one item to pay.',
+            'items.min' => 'Choose at least one item to pay.',
         ];
     }
 
@@ -81,6 +84,34 @@ class StorePaymentRequest extends FormRequest
 
                 if (! $linked) {
                     $validator->errors()->add('guardian_id', 'Choose a guardian who is linked to this learner.');
+                }
+            },
+            function (Validator $validator): void {
+                if ($validator->errors()->hasAny(['learner_id', 'items', 'amount'])) {
+                    return;
+                }
+
+                $learner = Learner::query()->find($this->integer('learner_id'));
+
+                if ($learner === null) {
+                    return;
+                }
+
+                $items = array_values($this->input('items', []));
+                $allowedItems = collect(PaymentItemChoice::formItems($learner))->pluck('value')->all();
+
+                foreach ($items as $item) {
+                    if (! in_array($item, $allowedItems, true)) {
+                        $validator->errors()->add('items', 'Choose items that still have an amount due.');
+
+                        return;
+                    }
+                }
+
+                $remainingDue = PaymentItemChoice::remainingDue($learner, $items);
+
+                if (LearnerAccount::compare(LearnerAccount::normalize((string) $this->input('amount')), $remainingDue) > 0) {
+                    $validator->errors()->add('amount', 'The payment is more than the remaining due of the ticked items.');
                 }
             },
         ];

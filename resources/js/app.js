@@ -1,3 +1,5 @@
+import Chart from 'chart.js/auto';
+
 document.addEventListener('DOMContentLoaded', () => {
     const errorPopupDurationMs = 5000;
 
@@ -189,24 +191,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const paymentMethod = document.querySelector('[data-payment-method]');
     const paymentAmount = document.querySelector('[data-payment-amount]');
-    const academicYear = document.querySelector('[data-academic-year]');
-    const schoolClass = document.querySelector('[data-school-class]');
 
     const scheduledAmount = () => {
         if (! paymentMethod) {
             return null;
         }
 
-        const amounts = JSON.parse(paymentMethod.dataset.feeAmounts || '{}');
-        const yearId = academicYear?.value ?? '';
-        const classId = schoolClass?.value ?? '';
-        const method = paymentMethod.value;
         const selectedOption = paymentMethod.options[paymentMethod.selectedIndex];
 
-        return amounts[`${yearId}:${classId}:${method}`]
-            || amounts[`${yearId}::${method}`]
-            || selectedOption?.dataset.amount
-            || null;
+        return selectedOption?.dataset.amount || null;
     };
 
     const fillScheduledAmount = () => {
@@ -219,8 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (paymentMethod && paymentAmount) {
         paymentMethod.addEventListener('change', fillScheduledAmount);
-        academicYear?.addEventListener('change', fillScheduledAmount);
-        schoolClass?.addEventListener('change', fillScheduledAmount);
     }
 
     const setFieldValue = (name, value) => {
@@ -349,7 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         row.addEventListener('click', (event) => {
-            if (event.target.closest('a, button')) {
+            if (event.target.closest('a, button, input, select, textarea, label, form')) {
                 return;
             }
 
@@ -357,7 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         row.addEventListener('keydown', (event) => {
-            if (event.target.closest('a, button')) {
+            if (event.target.closest('a, button, input, select, textarea, label, form')) {
                 return;
             }
 
@@ -387,4 +378,125 @@ document.addEventListener('DOMContentLoaded', () => {
 
         window.setInterval(() => goTo(index + 1), 6000);
     });
+
+    const overviewCharts = window.schoolOverviewCharts;
+
+    if (! overviewCharts) {
+        return;
+    }
+
+    const navy = '#0b1f3a';
+    const brandRed = '#c8102e';
+    const navySoft = '#16345c';
+    const line = '#d7e0ec';
+
+    const moneyChart = (canvasId, type, labels, datasets, extraOptions = {}) => {
+        const canvas = document.getElementById(canvasId);
+
+        if (! canvas) {
+            return;
+        }
+
+        new Chart(canvas, {
+            type,
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                },
+                ...extraOptions,
+            },
+        });
+    };
+
+    moneyChart(
+        'chart-billed-collected',
+        'bar',
+        overviewCharts.billed_vs_collected?.labels ?? [],
+        [
+            {
+                label: 'Billed',
+                data: overviewCharts.billed_vs_collected?.billed ?? [],
+                backgroundColor: navy,
+            },
+            {
+                label: 'Collected',
+                data: overviewCharts.billed_vs_collected?.collected ?? [],
+                backgroundColor: brandRed,
+            },
+        ],
+        { scales: { y: { beginAtZero: true, grid: { color: line } } } },
+    );
+
+    moneyChart(
+        'chart-collection-rate',
+        'line',
+        overviewCharts.collection_rate?.labels ?? [],
+        [
+            {
+                label: 'Collection rate %',
+                data: overviewCharts.collection_rate?.rates ?? [],
+                borderColor: brandRed,
+                backgroundColor: brandRed,
+                tension: 0.25,
+            },
+        ],
+        { scales: { y: { beginAtZero: true, max: 100, grid: { color: line } } } },
+    );
+
+    moneyChart(
+        'chart-outstanding-class',
+        'bar',
+        overviewCharts.outstanding_by_class?.labels ?? [],
+        [
+            {
+                label: 'Outstanding',
+                data: overviewCharts.outstanding_by_class?.amounts ?? [],
+                backgroundColor: navySoft,
+            },
+        ],
+        { scales: { y: { beginAtZero: true, grid: { color: line } } } },
+    );
+
+    moneyChart(
+        'chart-payment-methods',
+        'doughnut',
+        overviewCharts.payment_methods?.labels ?? [],
+        [
+            {
+                label: 'Amount',
+                data: overviewCharts.payment_methods?.amounts ?? [],
+                backgroundColor: [navy, brandRed, navySoft],
+            },
+        ],
+    );
+
+    moneyChart(
+        'chart-arrears-ageing',
+        'bar',
+        overviewCharts.arrears_ageing?.labels ?? [],
+        [
+            {
+                label: 'Overdue',
+                data: overviewCharts.arrears_ageing?.amounts ?? [],
+                backgroundColor: brandRed,
+            },
+        ],
+        { scales: { y: { beginAtZero: true, grid: { color: line } } } },
+    );
+
+    moneyChart(
+        'chart-invoice-status',
+        'doughnut',
+        overviewCharts.invoice_status?.labels ?? [],
+        [
+            {
+                label: 'Invoices',
+                data: overviewCharts.invoice_status?.counts ?? [],
+                backgroundColor: [brandRed, navySoft, navy],
+            },
+        ],
+    );
 });

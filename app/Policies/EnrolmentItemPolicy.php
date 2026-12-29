@@ -14,22 +14,22 @@ class EnrolmentItemPolicy
 
     public function view(User $user, EnrolmentItem $enrolmentItem): bool
     {
-        return true;
+        return $enrolmentItem->is_active;
     }
 
     public function create(User $user): bool
     {
-        return false;
+        return true;
     }
 
     public function update(User $user, EnrolmentItem $enrolmentItem): bool
     {
-        return true;
+        return $enrolmentItem->is_active;
     }
 
     public function delete(User $user, EnrolmentItem $enrolmentItem): bool
     {
-        return false;
+        return $enrolmentItem->is_active;
     }
 
     public function restore(User $user, EnrolmentItem $enrolmentItem): bool

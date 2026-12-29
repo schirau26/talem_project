@@ -13,6 +13,8 @@ use Illuminate\Support\Collection;
 
 class GenerateLearnerInvoices
 {
+    public function __construct(private GenerateSchoolListFeeInvoices $generateSchoolListFeeInvoices) {}
+
     /**
      * Create the year's invoices for a saved application.
      *
@@ -22,7 +24,16 @@ class GenerateLearnerInvoices
     {
         $application->loadMissing(['financialAgreement', 'academicYear', 'learner']);
 
-        if ($application->invoices()->exists()) {
+        $this->createTuitionInvoices($application);
+        $this->generateSchoolListFeeInvoices->handle($application);
+    }
+
+    /**
+     * Create monthly or term tuition invoices when the application does not have them yet.
+     */
+    protected function createTuitionInvoices(Application $application): void
+    {
+        if ($application->invoices()->tuition()->exists()) {
             return;
         }
 
@@ -35,11 +46,7 @@ class GenerateLearnerInvoices
 
         $paymentMethod = $agreement->payment_method ?? PaymentMethod::Monthly;
         $amount = $agreement->amount_per_month ?? $paymentMethod->defaultAmount();
-        $schedule = FeeSchedule::matching(
-            $application->academic_year_id,
-            $application->school_class_id,
-            $paymentMethod,
-        );
+        $schedule = FeeSchedule::forAcademicYear($application->academic_year_id);
         $dueDay = $schedule?->due_day;
 
         $periods = $paymentMethod === PaymentMethod::FullTerm
@@ -51,6 +58,7 @@ class GenerateLearnerInvoices
                 'learner_id' => $application->learner_id,
                 'application_id' => $application->id,
                 'academic_year_id' => $application->academic_year_id,
+                'code' => null,
                 'description' => $period['description'],
                 'amount' => $amount,
                 'due_on' => $this->dueDate($period['starts_on'], $dueDay, $paymentMethod)->toDateString(),

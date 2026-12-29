@@ -11,6 +11,10 @@ class UpdateApplicationRequest extends StoreApplicationRequest
     {
         $application = $this->route('application');
 
+        if ($application instanceof Application && $application->isArchived()) {
+            abort(404);
+        }
+
         return $application instanceof Application
             && ($this->user()?->can('update', $application) ?? false);
     }

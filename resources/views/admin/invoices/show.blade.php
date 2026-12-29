@@ -6,11 +6,14 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="font-display text-2xl font-bold">{{ $invoice->description }}</h1>
-            <p class="mt-1 text-sm text-navy/60">{{ $invoice->learner?->full_name }}</p>
+            <p class="mt-1 text-sm text-navy/60">{{ $invoice->learner?->filterLabel() }}</p>
         </div>
-        @if ($invoice->learner)
-            <a href="{{ route('admin.payments.create', ['learner_id' => $invoice->learner_id]) }}" class="ui-btn-primary">Record payment</a>
-        @endif
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ $invoice->isArchived() ? route('admin.archives.invoices.index') : route('admin.invoices.index') }}" class="ui-btn-secondary">Back to invoices</a>
+            @if ($invoice->learner && ! $invoice->isArchived())
+                <a href="{{ route('admin.payments.create', ['learner_id' => $invoice->learner_id]) }}" class="ui-btn-primary">Record payment</a>
+            @endif
+        </div>
     </div>
 
     <section class="ui-panel">
@@ -32,15 +35,21 @@
             <table class="ui-table">
                 <thead>
                     <tr>
-                        <th class="py-2 font-medium">Payment</th>
-                        <th class="py-2 font-medium">Amount</th>
-                        <th class="py-2 font-medium">Status</th>
+                        <x-table-sort-header :route-name="$invoice->isArchived() ? 'admin.archives.invoices.show' : 'admin.invoices.show'" :route-parameters="['invoice' => $invoice]" column="payment" label="Payment" :sort="$sort" :direction="$direction" class="py-2" />
+                        <x-table-sort-header :route-name="$invoice->isArchived() ? 'admin.archives.invoices.show' : 'admin.invoices.show'" :route-parameters="['invoice' => $invoice]" column="amount" label="Amount" :sort="$sort" :direction="$direction" class="py-2" />
+                        <x-table-sort-header :route-name="$invoice->isArchived() ? 'admin.archives.invoices.show' : 'admin.invoices.show'" :route-parameters="['invoice' => $invoice]" column="status" label="Status" :sort="$sort" :direction="$direction" class="py-2" />
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($invoice->allocations as $allocation)
-                        <tr>
-                            <td class="py-2"><a href="{{ route('admin.payments.show', $allocation->payment) }}" class="ui-link">{{ $allocation->payment?->paid_on?->format('M j, Y') }} · {{ $allocation->payment?->method?->getLabel() }}</a></td>
+                        <tr
+                            @if ($allocation->payment)
+                                data-row-href="{{ $allocation->payment->isArchived() ? route('admin.archives.payments.show', $allocation->payment) : route('admin.payments.show', $allocation->payment) }}"
+                                tabindex="0"
+                                aria-label="Open payment from {{ $allocation->payment->paid_on?->format('M j, Y') }}"
+                            @endif
+                        >
+                            <td class="py-2"><a href="{{ $allocation->payment?->isArchived() ? route('admin.archives.payments.show', $allocation->payment) : route('admin.payments.show', $allocation->payment) }}" class="ui-link">{{ $allocation->payment?->paid_on?->format('M j, Y') }} · {{ $allocation->payment?->methodLabel() }}</a></td>
                             <td class="py-2">N$ {{ $allocation->amount }}</td>
                             <td class="py-2"><x-status-badge :tone="$allocation->payment?->status?->badgeTone() ?? 'navy'">{{ $allocation->payment?->status?->getLabel() }}</x-status-badge></td>
                         </tr>

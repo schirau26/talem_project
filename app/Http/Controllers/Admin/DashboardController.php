@@ -19,6 +19,7 @@ class DashboardController extends Controller
     public function __invoke(): View
     {
         $collectedThisMonth = Payment::query()
+            ->active()
             ->where('status', PaymentStatus::Recorded)
             ->whereYear('paid_on', now()->year)
             ->whereMonth('paid_on', now()->month)
@@ -29,6 +30,7 @@ class DashboardController extends Controller
             );
 
         $totalArrears = Invoice::query()
+            ->active()
             ->with(['allocations.payment'])
             ->whereIn('status', [InvoiceStatus::Unpaid, InvoiceStatus::Partial])
             ->whereDate('due_on', '<', today())
@@ -39,40 +41,44 @@ class DashboardController extends Controller
             );
 
         $incompleteSchoolListCount = Application::query()
+            ->active()
             ->where(function (Builder $query): void {
-                $query->whereDoesntHave('learnerEnrolmentItems')
-                    ->orWhereHas('learnerEnrolmentItems', fn (Builder $query) => $query->outstanding());
+                $query->whereDoesntHave('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog())
+                    ->orWhereHas('learnerEnrolmentItems', fn (Builder $query) => $query->forCurrentCatalog()->outstanding());
             })
             ->count();
 
         $overdueLearnerCount = Learner::query()
             ->whereHas('invoices', function (Builder $query): void {
-                $query->whereIn('status', [InvoiceStatus::Unpaid, InvoiceStatus::Partial])
+                $query->active()
+                    ->whereIn('status', [InvoiceStatus::Unpaid, InvoiceStatus::Partial])
                     ->whereDate('due_on', '<', today());
             })
             ->count();
 
         return view('admin.dashboard', [
-            'applicationCount' => Application::query()->count(),
-            'enrolledCount' => Application::query()->count(),
+            'applicationCount' => Application::query()->active()->count(),
+            'enrolledCount' => Application::query()->active()->count(),
             'learnerCount' => Learner::query()->count(),
             'userCount' => User::query()->count(),
             'collectedThisMonth' => $collectedThisMonth,
             'totalArrears' => $totalArrears,
             'incompleteSchoolListCount' => $incompleteSchoolListCount,
-            'openInvoiceCount' => Invoice::query()->open()->count(),
             'overdueLearnerCount' => $overdueLearnerCount,
             'paymentsThisMonthCount' => Payment::query()
+                ->active()
                 ->where('status', PaymentStatus::Recorded)
                 ->whereYear('paid_on', now()->year)
                 ->whereMonth('paid_on', now()->month)
                 ->count(),
             'recentApplications' => Application::query()
+                ->active()
                 ->with(['learner', 'schoolClass'])
                 ->latest()
                 ->limit(5)
                 ->get(),
             'recentPayments' => Payment::query()
+                ->active()
                 ->with('learner')
                 ->latest('paid_on')
                 ->limit(5)

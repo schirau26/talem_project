@@ -3,9 +3,9 @@
 namespace Database\Factories;
 
 use App\Enums\PaymentStatus;
-use App\Enums\ReceivedPaymentMethod;
 use App\Models\Learner;
 use App\Models\Payment;
+use App\Models\ReceivedPaymentMethod;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -25,7 +25,7 @@ class PaymentFactory extends Factory
             'learner_id' => Learner::factory(),
             'guardian_id' => null,
             'amount' => '500.00',
-            'method' => ReceivedPaymentMethod::Cash,
+            'payment_method_id' => fn (): int => $this->methodIdByName('Cash', false, 1),
             'paid_on' => '2027-01-10',
             'reference' => null,
             'received_by_user_id' => User::factory(),
@@ -44,8 +44,23 @@ class PaymentFactory extends Factory
     public function eft(): static
     {
         return $this->state(fn (array $attributes): array => [
-            'method' => ReceivedPaymentMethod::Eft,
+            'payment_method_id' => $this->methodIdByName('EFT', true, 2),
             'reference' => 'EFT-1001',
         ]);
+    }
+
+    /**
+     * Find or create a named payment method for factory payments.
+     */
+    protected function methodIdByName(string $name, bool $requiresReference, int $sortOrder): int
+    {
+        return ReceivedPaymentMethod::query()->firstOrCreate(
+            ['name' => $name],
+            [
+                'requires_reference' => $requiresReference,
+                'is_active' => true,
+                'sort_order' => $sortOrder,
+            ],
+        )->id;
     }
 }

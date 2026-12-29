@@ -3,7 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\FeeSchedule;
-use Illuminate\Validation\Validator;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Validation\Rule;
 
 class UpdateFeeScheduleRequest extends StoreFeeScheduleRequest
 {
@@ -16,34 +17,20 @@ class UpdateFeeScheduleRequest extends StoreFeeScheduleRequest
     }
 
     /**
-     * @return array<int, callable>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function after(): array
+    public function rules(): array
     {
+        $feeSchedule = $this->route('fee_schedule');
+
         return [
-            function (Validator $validator): void {
-                if ($validator->errors()->isNotEmpty() || ! $this->boolean('is_active')) {
-                    return;
-                }
-
-                $feeSchedule = $this->route('fee_schedule');
-
-                $duplicateExists = FeeSchedule::query()
-                    ->where('is_active', true)
-                    ->where('academic_year_id', $this->integer('academic_year_id'))
-                    ->where('payment_method', $this->string('payment_method')->toString())
-                    ->when(
-                        $this->filled('school_class_id'),
-                        fn ($query) => $query->where('school_class_id', $this->integer('school_class_id')),
-                        fn ($query) => $query->whereNull('school_class_id'),
-                    )
-                    ->when($feeSchedule instanceof FeeSchedule, fn ($query) => $query->whereKeyNot($feeSchedule->id))
-                    ->exists();
-
-                if ($duplicateExists) {
-                    $validator->errors()->add('payment_method', 'An active fee schedule already exists for this year, class, and payment method.');
-                }
-            },
+            'academic_year_id' => [
+                'required',
+                'integer',
+                'exists:academic_years,id',
+                Rule::unique('fee_schedules', 'academic_year_id')->ignore($feeSchedule),
+            ],
+            'due_day' => ['required', 'integer', 'min:1', 'max:28'],
         ];
     }
 }

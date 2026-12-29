@@ -6,7 +6,12 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 class="font-display text-2xl font-bold">{{ $learner->full_name }}</h1>
         <div class="flex flex-wrap gap-3">
+            <a href="{{ route('admin.learners.index') }}" class="ui-btn-secondary">Back to learners</a>
             <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Invoice</a>
+            <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id, 'overdue' => 1]) }}" class="ui-btn-secondary">Arrears</a>
+            @if ($hasArrears)
+                <a href="{{ route('admin.learners.arrears', $learner) }}" class="ui-btn-secondary">Download arrears</a>
+            @endif
             <a href="{{ route('admin.payments.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Payment</a>
             <a href="{{ route('admin.payments.create', ['learner_id' => $learner->id]) }}" class="ui-btn-primary">Record payment</a>
             <a href="{{ route('admin.learners.edit', $learner) }}" class="ui-btn-secondary">Edit</a>
@@ -28,6 +33,7 @@
                 <x-learner-passport-photo :learner="$learner" size="lg" :on-dark="true" />
                 <div class="flex flex-col gap-2">
                     <h2 class="font-display text-2xl font-bold leading-tight">{{ $learner->full_name }}</h2>
+                    <p class="text-base text-white/75">{{ $learner->student_number ?: 'No student number' }}</p>
                     <p class="text-base text-white/75">{{ $currentApplication?->schoolClass?->name ?: 'No class assigned' }}</p>
                 </div>
             </div>
@@ -51,6 +57,9 @@
                     </x-learner-info-item>
                     <x-learner-info-item icon="academic" label="Class type">
                         {{ $currentApplication?->schoolClass?->name ?: '-' }}
+                    </x-learner-info-item>
+                    <x-learner-info-item icon="clipboard" label="Student number">
+                        {{ $learner->student_number ?: '-' }}
                     </x-learner-info-item>
                 </dl>
 

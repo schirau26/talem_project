@@ -78,6 +78,8 @@ class StoreApplicationRequest extends FormRequest
             'signed_on' => ['nullable', 'date'],
             'application_form' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'financial_agreement_document' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'parent_id_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+            'birth_certificate' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
         ];
     }
 
@@ -92,6 +94,12 @@ class StoreApplicationRequest extends FormRequest
             'application_form.uploaded' => 'The signed application form could not be uploaded. Please choose a smaller PDF.',
             'financial_agreement_document.max' => 'The signed finance agreement must be 10 MB or smaller.',
             'financial_agreement_document.uploaded' => 'The signed finance agreement could not be uploaded. Please choose a smaller PDF.',
+            'parent_id_document.max' => 'The parent ID must be 10 MB or smaller.',
+            'parent_id_document.uploaded' => 'The parent ID could not be uploaded. Please choose a smaller file.',
+            'parent_id_document.mimes' => 'The parent ID must be a PDF, JPG, PNG, or WebP file.',
+            'birth_certificate.max' => 'The child birth certificate must be 10 MB or smaller.',
+            'birth_certificate.uploaded' => 'The child birth certificate could not be uploaded. Please choose a smaller file.',
+            'birth_certificate.mimes' => 'The child birth certificate must be a PDF, JPG, PNG, or WebP file.',
         ];
     }
 }

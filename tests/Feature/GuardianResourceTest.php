@@ -177,8 +177,10 @@ it('shows linked children with invoice and payment links on the guardian view', 
         ->assertSee('Helvi Amupolo')
         ->assertSee('Mother')
         ->assertSee('Invoice')
+        ->assertSee('Arrears')
         ->assertSee('Payment')
         ->assertSee(route('admin.invoices.index', ['learner_id' => $learner->id]), false)
+        ->assertSee(e(route('admin.invoices.index', ['learner_id' => $learner->id, 'overdue' => 1])), false)
         ->assertSee(route('admin.payments.index', ['learner_id' => $learner->id]), false);
 });
 

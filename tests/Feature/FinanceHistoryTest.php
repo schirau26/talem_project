@@ -2,7 +2,6 @@
 
 use App\Actions\GenerateLearnerInvoices;
 use App\Enums\PaymentMethod;
-use App\Enums\ReceivedPaymentMethod;
 use App\Models\AcademicYear;
 use App\Models\Application;
 use App\Models\FinancialAgreement;
@@ -39,17 +38,19 @@ it('links from the learner page to invoices and payments for that learner', func
         ->get('/admin/learners/'.$learner->id)
         ->assertOk()
         ->assertSee('Invoice')
+        ->assertSee('Arrears')
         ->assertSee('Payment')
         ->assertSee(route('admin.invoices.index', ['learner_id' => $learner->id]), false)
+        ->assertSee(e(route('admin.invoices.index', ['learner_id' => $learner->id, 'overdue' => 1])), false)
         ->assertSee(route('admin.payments.index', ['learner_id' => $learner->id]), false)
         ->assertSee('Record payment')
         ->assertDontSee('January 2027 monthly fee')
         ->assertDontSee('No invoices yet.')
-        ->assertDontSee('No payments recorded yet.')
-        ->assertDontSee('Arrears');
+        ->assertDontSee('No payments recorded yet.');
 });
 
-it('shows payments for linked children on the guardian page', function () {
+it('shows family balance and linked children on the guardian page', function () {
+    seedReceivedPaymentMethods();
     $admin = User::factory()->create();
     $learner = Learner::factory()->create([
         'first_names' => 'Anna',
@@ -71,7 +72,7 @@ it('shows payments for linked children on the guardian page', function () {
     $application = Application::factory()->enrolled()->create([
         'learner_id' => $learner->id,
         'academic_year_id' => $academicYear->id,
-        'school_class_id' => SchoolClass::factory()->create()->id,
+        'school_class_id' => SchoolClass::factory()->nursery()->create()->id,
     ]);
     FinancialAgreement::factory()->create([
         'application_id' => $application->id,
@@ -80,14 +81,16 @@ it('shows payments for linked children on the guardian page', function () {
         'payment_starts_on' => '2027-01-05',
     ]);
     app(GenerateLearnerInvoices::class)->handle($application->refresh());
+    $learner->forceFill(['student_number' => 'NF001'])->save();
 
     $this->actingAs($admin)
         ->post('/admin/payments', [
             'learner_id' => $learner->id,
             'guardian_id' => $guardian->id,
             'amount' => '500.00',
-            'method' => ReceivedPaymentMethod::Cash->value,
+            'method' => receivedPaymentMethodId(),
             'paid_on' => '2027-01-10',
+            'items' => schoolFeePaymentItems(),
         ])
         ->assertRedirect();
 
@@ -96,5 +99,7 @@ it('shows payments for linked children on the guardian page', function () {
         ->assertOk()
         ->assertSee('Family balance')
         ->assertSee('Anna Shilongo')
-        ->assertSee('N$ 500.00');
+        ->assertSee('N$ 7250.00')
+        ->assertDontSee('Payments recorded for this guardian')
+        ->assertDontSee('January 2027 monthly fee');
 });

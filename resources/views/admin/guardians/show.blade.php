@@ -5,7 +5,8 @@
 @section('content')
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 class="font-display text-2xl font-bold">{{ $guardian->full_name }}</h1>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('admin.guardians.index') }}" class="ui-btn-secondary">Back to guardians</a>
             <a href="{{ route('admin.guardians.edit', $guardian) }}" class="ui-btn-primary">Edit</a>
             <form method="POST" action="{{ route('admin.guardians.destroy', $guardian) }}" data-confirm="Delete this guardian? A parent linked to a child can only be removed by deleting the application, and only when they have no other child.">
                 @csrf
@@ -45,6 +46,7 @@
                     <p class="flex items-center gap-2 text-base font-semibold text-navy">
                         <x-icon name="academic" class="h-5 w-5 text-navy/50" />
                         <span>Linked children</span>
+                        <p class="mt-2 text-base text-navy/60">Family balance: N$ {{ $familyBalance }}</p>
                     </p>
                     <div class="mt-4 grid gap-4">
                         @forelse ($guardian->learners as $learner)
@@ -59,6 +61,7 @@
                                     </div>
                                     <div class="flex flex-wrap gap-2">
                                         <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Invoice</a>
+                                        <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id, 'overdue' => 1]) }}" class="ui-btn-secondary">Arrears</a>
                                         <a href="{{ route('admin.payments.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Payment</a>
                                     </div>
                                 </div>
@@ -69,73 +72,6 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <section class="mt-6 ui-card p-6">
-        <h2 class="flex items-center gap-2 font-display text-xl font-bold">
-            <x-icon name="banknotes" class="h-5 w-5 text-navy/50" />
-            <span>Finance</span>
-        </h2>
-        <p class="mt-2 text-base text-navy/60">Family balance: N$ {{ $familyBalance }}</p>
-
-        <h3 class="mt-6 flex items-center gap-2 font-display text-lg font-bold">
-            <x-icon name="academic" class="h-5 w-5 text-navy/50" />
-            <span>Linked children</span>
-        </h3>
-        <div class="mt-3 grid gap-4">
-            @forelse ($guardian->learners as $learner)
-                <div class="rounded-2xl border border-line bg-canvas/70 p-5">
-                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <a href="{{ route('admin.learners.show', $learner) }}" class="ui-link font-display text-lg font-bold">{{ $learner->full_name }}</a>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-base font-semibold">Balance: N$ {{ $learner->balance() }}</span>
-                            <a href="{{ route('admin.invoices.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Invoice</a>
-                            <a href="{{ route('admin.payments.index', ['learner_id' => $learner->id]) }}" class="ui-btn-secondary">Payment</a>
-                        </div>
-                    </div>
-                    <ul class="mt-3 space-y-1 text-base text-navy/70">
-                        @forelse ($learner->invoices as $invoice)
-                            <li><a href="{{ route('admin.invoices.show', $invoice) }}" class="ui-link">{{ $invoice->description }}</a> · N$ {{ $invoice->amount }} · {{ $invoice->status?->getLabel() }}</li>
-                        @empty
-                            <li>No invoices yet.</li>
-                        @endforelse
-                    </ul>
-                </div>
-            @empty
-                <p class="text-base text-navy/60">No children linked.</p>
-            @endforelse
-        </div>
-
-        <h3 class="mt-6 flex items-center gap-2 font-display text-lg font-bold">
-            <x-icon name="credit-card" class="h-5 w-5 text-navy/50" />
-            <span>Payments recorded for this guardian</span>
-        </h3>
-        <div class="mt-3 overflow-x-auto">
-            <table class="ui-table">
-                <thead>
-                    <tr>
-                        <th class="py-2 font-medium">Date</th>
-                        <th class="py-2 font-medium">Learner</th>
-                        <th class="py-2 font-medium">Amount</th>
-                        <th class="py-2 font-medium">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($guardian->payments as $payment)
-                        <tr>
-                            <td class="py-2"><a href="{{ route('admin.payments.show', $payment) }}" class="ui-link">{{ $payment->paid_on?->format('M j, Y') }}</a></td>
-                            <td class="py-2">{{ $payment->learner?->full_name }}</td>
-                            <td class="py-2">N$ {{ $payment->amount }}</td>
-                            <td class="py-2"><x-status-badge :tone="$payment->status?->badgeTone() ?? 'navy'">{{ $payment->status?->getLabel() }}</x-status-badge></td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="py-4 text-navy/60">No payments recorded for this guardian.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
         </div>
     </section>
 @endsection

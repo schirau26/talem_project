@@ -18,10 +18,11 @@
                 <select name="learner_id" class="ui-input text-base">
                     <option value="">All learners</option>
                     @foreach ($learnerOptions as $learnerOption)
-                        <option value="{{ $learnerOption->id }}" @selected((string) request('learner_id') === (string) $learnerOption->id)>{{ $learnerOption->full_name }}</option>
+                        <option value="{{ $learnerOption->id }}" @selected((string) request('learner_id') === (string) $learnerOption->id)>{{ $learnerOption->filterLabel() }}</option>
                     @endforeach
                 </select>
             </label>
+            <x-student-number-filter />
             <label class="flex flex-col gap-1 text-sm">
                 <span>Name(s)</span>
                 <input type="search" name="first_names" value="{{ request('first_names') }}" placeholder="Filter name" class="ui-input text-base" aria-label="Filter by name">
@@ -62,41 +63,24 @@
 
             <div class="flex flex-wrap items-end gap-3">
                 <button type="submit" class="ui-btn-secondary text-base">Search</button>
+                <button type="submit" name="export" value="1" class="ui-btn-secondary text-base">Download CSV</button>
                 <a href="{{ route('admin.learners.index') }}" class="ui-btn-secondary text-base">Clear</a>
             </div>
         </form>
     </section>
 
-    <div class="ui-table-wrap ui-table-wrap-learners">
-        <table class="ui-table ui-table-learners text-base">
+    <div class="ui-table-wrap">
+        <table class="ui-table">
             <thead>
                 <tr>
-                    @foreach ([
-                        'first_names' => 'Name(s)',
-                        'surname' => 'Surname',
-                        'date_of_birth' => 'Date of birth',
-                        'age' => 'Age',
-                        'gender' => 'Gender',
-                        'class_type' => 'Class type',
-                    ] as $column => $label)
-                        @php
-                            $nextDirection = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
-                            $sortUrl = route('admin.learners.index', array_merge(request()->except(['page', 'sort', 'direction']), [
-                                'sort' => $column,
-                                'direction' => $nextDirection,
-                            ]));
-                        @endphp
-                        <th class="px-4 py-4 text-base font-semibold">
-                            <a href="{{ $sortUrl }}" class="inline-flex items-center gap-1 text-white hover:text-white/80">
-                                <span>{{ $label }}</span>
-                                @if ($sort === $column)
-                                    <span aria-hidden="true">{{ $direction === 'asc' ? '▲' : '▼' }}</span>
-                                    <span class="sr-only">Sorted {{ $direction === 'asc' ? 'ascending' : 'descending' }}</span>
-                                @endif
-                            </a>
-                        </th>
-                    @endforeach
-                    <th class="px-4 py-4 text-base font-semibold"></th>
+                    <x-table-sort-header route-name="admin.learners.index" column="student_number" label="Student number" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.learners.index" column="first_names" label="Name(s)" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.learners.index" column="surname" label="Surname" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.learners.index" column="date_of_birth" label="Date of birth" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.learners.index" column="age" label="Age" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.learners.index" column="gender" label="Gender" :sort="$sort" :direction="$direction" />
+                    <x-table-sort-header route-name="admin.learners.index" column="class_type" label="Class type" :sort="$sort" :direction="$direction" />
+                    <th class="px-4 py-3 font-medium"></th>
                 </tr>
             </thead>
             <tbody>
@@ -106,13 +90,14 @@
                         tabindex="0"
                         aria-label="Open {{ $learner->full_name }}"
                     >
-                        <td class="px-4 py-4 text-lg"><a href="{{ route('admin.learners.show', $learner) }}" class="ui-link">{{ $learner->first_names }}</a></td>
-                        <td class="px-4 py-4 text-lg">{{ $learner->surname }}</td>
-                        <td class="px-4 py-4 text-base">{{ $learner->date_of_birth?->format('M j, Y') }}</td>
-                        <td class="px-4 py-4 text-base">{{ $learner->age ?? '-' }}</td>
-                        <td class="px-4 py-4 text-base">{{ $learner->gender?->getLabel() }}</td>
-                        <td class="px-4 py-4 text-base">{{ $learner->currentApplication()?->schoolClass?->name ?: '-' }}</td>
-                        <td class="px-4 py-4 text-right text-base">
+                        <td class="px-4 py-3">{{ $learner->student_number ?: '-' }}</td>
+                        <td class="px-4 py-3"><a href="{{ route('admin.learners.show', $learner) }}" class="ui-link">{{ $learner->first_names }}</a></td>
+                        <td class="px-4 py-3">{{ $learner->surname }}</td>
+                        <td class="px-4 py-3">{{ $learner->date_of_birth?->format('M j, Y') }}</td>
+                        <td class="px-4 py-3">{{ $learner->age ?? '-' }}</td>
+                        <td class="px-4 py-3">{{ $learner->gender?->getLabel() }}</td>
+                        <td class="px-4 py-3">{{ $learner->currentApplication()?->schoolClass?->name ?: '-' }}</td>
+                        <td class="px-4 py-3 text-right">
                             <a href="{{ route('admin.learners.edit', $learner) }}" class="ui-link inline-flex items-center gap-1">
                                 <x-icon name="pencil" class="h-4 w-4" />
                                 Edit
@@ -121,7 +106,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-4 py-8 text-center text-base text-navy/60">No learners found.</td>
+                        <td colspan="8" class="px-4 py-8 text-center text-navy/60">No learners found.</td>
                     </tr>
                 @endforelse
             </tbody>

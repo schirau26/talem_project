@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreFeeScheduleRequest;
 use App\Http\Requests\UpdateFeeScheduleRequest;
 use App\Models\AcademicYear;
 use App\Models\FeeSchedule;
-use App\Models\SchoolClass;
+use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,11 +18,19 @@ class FeeScheduleController extends Controller
     {
         $this->authorize('viewAny', FeeSchedule::class);
 
+        $tableSort = TableSort::fromRequest($request, ['year', 'due_day'], 'year', 'desc');
+
         $feeSchedules = FeeSchedule::query()
-            ->with(['academicYear', 'schoolClass'])
+            ->with('academicYear')
             ->when($request->filled('academic_year_id'), fn ($query) => $query->where('academic_year_id', $request->integer('academic_year_id')))
-            ->orderByDesc('academic_year_id')
-            ->orderBy('payment_method')
+            ->when(
+                $tableSort['sort'] === 'due_day',
+                fn ($query) => $query->orderBy('due_day', $tableSort['direction']),
+                fn ($query) => $query->orderBy(
+                    AcademicYear::query()->select('name')->whereColumn('academic_years.id', 'fee_schedules.academic_year_id'),
+                    $tableSort['direction'],
+                ),
+            )
             ->orderBy('id')
             ->paginate(10)
             ->withQueryString();
@@ -31,6 +38,8 @@ class FeeScheduleController extends Controller
         return view('admin.fee-schedules.index', [
             'feeSchedules' => $feeSchedules,
             'academicYears' => AcademicYear::query()->orderByDesc('name')->get(),
+            'sort' => $tableSort['sort'],
+            'direction' => $tableSort['direction'],
         ]);
     }
 
@@ -54,7 +63,7 @@ class FeeScheduleController extends Controller
     {
         $this->authorize('view', $feeSchedule);
 
-        $feeSchedule->load(['academicYear', 'schoolClass']);
+        $feeSchedule->load('academicYear');
 
         return view('admin.fee-schedules.show', [
             'feeSchedule' => $feeSchedule,
@@ -98,8 +107,6 @@ class FeeScheduleController extends Controller
     {
         return [
             'academicYears' => AcademicYear::query()->orderByDesc('name')->get(),
-            'schoolClasses' => SchoolClass::query()->orderBy('sort_order')->get(),
-            'paymentMethods' => PaymentMethod::cases(),
         ];
     }
 }

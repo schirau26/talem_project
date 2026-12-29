@@ -20,11 +20,16 @@ it('lets a signed-in user open the admin dashboard', function () {
         ->get('/admin')
         ->assertOk()
         ->assertSee('Dashboard')
+        ->assertSee('images/heroes/dashboard-1.jpg', false)
+        ->assertSee('images/heroes/dashboard-2.jpg', false)
+        ->assertSee('images/heroes/dashboard-3.jpg', false)
         ->assertSee('Collected this month')
         ->assertSee('Incomplete school lists')
-        ->assertSee('Open invoices')
         ->assertSee('Learners with arrears')
-        ->assertSee('Payments this month');
+        ->assertSee('Payments this month')
+        ->assertDontSee('Admission forms captured')
+        ->assertDontSee('Saved applications')
+        ->assertDontSee('Unpaid or partial bills');
 });
 
 it('signs a user in with a valid email and password', function () {

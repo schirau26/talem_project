@@ -15,6 +15,13 @@
     --color-brand-red-dark: #9e0c24;
     --color-canvas: #f4f7fb;
     --color-line: #d7e0ec;
+    --color-forest: #2f6b4f;
+    --color-leaf: #4f8f62;
+    --color-sky: #3d7ea6;
+    --color-sand: #c4a46a;
+    --color-clay: #c46b4a;
+    --color-water: #2f7f86;
+    --color-moss: #6b7f3a;
 }
 
 @layer base {
@@ -42,6 +49,51 @@
 @layer components {
     .ui-card {
         @apply rounded-2xl border border-line bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md;
+    }
+
+    .ui-card-nature {
+        @apply relative overflow-hidden rounded-2xl border p-5 transition duration-300;
+        transform-style: preserve-3d;
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.7),
+            0 10px 0 rgb(11 31 58 / 0.08),
+            0 18px 28px rgb(11 31 58 / 0.14);
+    }
+
+    .ui-card-nature:hover {
+        transform: translateY(-8px) rotateX(6deg);
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.8),
+            0 16px 0 rgb(11 31 58 / 0.08),
+            0 26px 36px rgb(11 31 58 / 0.18);
+    }
+
+    .ui-card-nature-forest {
+        @apply border-forest/20 bg-linear-to-br from-white via-[#eef7f1] to-[#d7eadc] text-forest;
+    }
+
+    .ui-card-nature-sky {
+        @apply border-sky/20 bg-linear-to-br from-white via-[#eef6fb] to-[#d5e8f4] text-sky;
+    }
+
+    .ui-card-nature-leaf {
+        @apply border-leaf/20 bg-linear-to-br from-white via-[#f1f8ea] to-[#dcecc8] text-leaf;
+    }
+
+    .ui-card-nature-clay {
+        @apply border-clay/20 bg-linear-to-br from-white via-[#fbf1ec] to-[#f0d5c8] text-clay;
+    }
+
+    .ui-card-nature-moss {
+        @apply border-moss/20 bg-linear-to-br from-white via-[#f4f6ea] to-[#e2e8c8] text-moss;
+    }
+
+    .ui-card-nature-sand {
+        @apply border-sand/25 bg-linear-to-br from-white via-[#fbf6ea] to-[#f0e2c4] text-[#8a6a32];
+    }
+
+    .ui-card-nature-water {
+        @apply border-water/20 bg-linear-to-br from-white via-[#eaf7f7] to-[#cfe8e8] text-water;
     }
 
     .ui-panel {
@@ -73,7 +125,8 @@
     }
 
     .ui-table {
-        @apply min-w-full text-left text-sm;
+        @apply min-w-full text-left;
+        font-size: 0.9625rem;
     }
 
     .ui-table thead {
@@ -100,71 +153,13 @@
         @apply bg-brand-red/[0.06];
     }
 
-    .ui-table-wrap-learners {
-        position: relative;
-        overflow-x: auto;
-        overflow-y: hidden;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(244, 247, 251, 0.92)),
-            linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(215, 224, 236, 0.45));
-        box-shadow:
-            0 14px 32px rgba(11, 31, 58, 0.12),
-            inset 0 1px 0 rgba(255, 255, 255, 0.95);
-        animation: learner-table-rise 480ms ease-out both;
-    }
-
-    .ui-table-wrap-learners::before {
-        content: '';
-        pointer-events: none;
-        position: absolute;
-        inset: 0 0 auto 0;
-        z-index: 1;
-        height: 46%;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
-    }
-
-    .ui-table-learners {
-        position: relative;
-        z-index: 2;
-        font-family: var(--font-gothic);
-    }
-
-    .ui-table-learners thead {
-        background: linear-gradient(180deg, #1c4578 0%, #0b1f3a 58%, #071526 100%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    }
-
-    .ui-table-learners th,
-    .ui-table-learners td,
-    .ui-table-learners .ui-link {
-        font-family: var(--font-gothic);
-    }
-
-    .ui-table-learners tbody tr[data-row-href] {
+    .ui-table tbody tr[data-row-href] {
         cursor: pointer;
-        animation: learner-row-in 420ms ease-out both;
-        transition:
-            background-color 180ms ease,
-            box-shadow 180ms ease,
-            transform 180ms ease;
     }
 
-    .ui-table-learners tbody tr[data-row-href]:nth-child(1) { animation-delay: 40ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(2) { animation-delay: 80ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(3) { animation-delay: 120ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(4) { animation-delay: 160ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(5) { animation-delay: 200ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(6) { animation-delay: 240ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(7) { animation-delay: 280ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(8) { animation-delay: 320ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(9) { animation-delay: 360ms; }
-    .ui-table-learners tbody tr[data-row-href]:nth-child(10) { animation-delay: 400ms; }
-
-    .ui-table-learners tbody tr[data-row-href]:hover,
-    .ui-table-learners tbody tr[data-row-href]:focus-visible {
-        background: linear-gradient(90deg, rgba(200, 16, 46, 0.1), rgba(255, 255, 255, 0.82), rgba(22, 52, 92, 0.08));
-        box-shadow: inset 3px 0 0 #c8102e;
-        transform: translateX(2px);
+    .ui-table tbody tr[data-row-href]:hover,
+    .ui-table tbody tr[data-row-href]:focus-visible {
+        @apply bg-brand-red/[0.08];
     }
 
     .ui-link {
@@ -208,28 +203,6 @@
     }
 }
 
-@keyframes learner-table-rise {
-    from {
-        opacity: 0;
-        transform: translateY(12px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes learner-row-in {
-    from {
-        opacity: 0;
-        transform: translateX(-10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -237,12 +210,11 @@
 
     .hero-fade,
     .ui-card,
+    .ui-card-nature,
     .ui-btn-primary,
     .ui-btn-secondary,
     .nav-link,
     .slide-track,
-    .ui-table-wrap-learners,
-    .ui-table-learners tbody tr[data-row-href],
     .error-popup-bar {
         animation: none !important;
         transition: none !important;

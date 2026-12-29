@@ -18,7 +18,8 @@ it('lists users for a signed-in admin', function () {
         ->get('/admin/users')
         ->assertOk()
         ->assertSee($user->name)
-        ->assertSee($user->email);
+        ->assertSee($user->email)
+        ->assertSee('data-row-href="'.route('admin.users.show', $user).'"', false);
 });
 
 it('creates a user from the admin form', function () {

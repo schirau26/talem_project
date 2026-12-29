@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
 class LearnerEnrolmentItemSeeder extends Seeder
 {
     /**
-     * Mark sample school-list items so staff can see paid, received, and outstanding cases.
+     * Mark sample toiletries so staff can see received and outstanding cases.
      */
     public function run(): void
     {
@@ -66,16 +66,16 @@ class LearnerEnrolmentItemSeeder extends Seeder
                 'first_names' => 'Helvi',
                 'surname' => 'Amupolo',
                 'complete' => true,
-                'note' => 'All school-list items completed.',
+                'note' => 'All toiletries received.',
                 'codes' => [],
             ],
             [
                 'first_names' => 'Ben',
                 'surname' => 'Shilongo',
                 'complete' => false,
-                'note' => 'Registration paid. Other items still outstanding.',
+                'note' => 'Term 1 toiletries received. Other terms still outstanding.',
                 'codes' => [
-                    'registration_fee' => LearnerEnrolmentItemStatus::Paid,
+                    'toiletries_term_1' => LearnerEnrolmentItemStatus::Received,
                 ],
             ],
             [
@@ -84,7 +84,6 @@ class LearnerEnrolmentItemSeeder extends Seeder
                 'complete' => false,
                 'note' => 'Term 1 toiletries received.',
                 'codes' => [
-                    'registration_fee' => LearnerEnrolmentItemStatus::Paid,
                     'toiletries_term_1' => LearnerEnrolmentItemStatus::Received,
                 ],
             ],
@@ -92,10 +91,10 @@ class LearnerEnrolmentItemSeeder extends Seeder
                 'first_names' => 'Lukas',
                 'surname' => 'Nghipandulwa',
                 'complete' => false,
-                'note' => 'Uniform pieces received.',
+                'note' => 'Term 1 and Term 2 toiletries received.',
                 'codes' => [
-                    'bow_tie' => LearnerEnrolmentItemStatus::Received,
-                    'boys_socks' => LearnerEnrolmentItemStatus::Received,
+                    'toiletries_term_1' => LearnerEnrolmentItemStatus::Received,
+                    'toiletries_term_2' => LearnerEnrolmentItemStatus::Received,
                 ],
             ],
         ];
@@ -115,7 +114,7 @@ class LearnerEnrolmentItemSeeder extends Seeder
 
                 $updateLearnerEnrolmentItem->handle($item, [
                     'status' => $status->value,
-                    'notes' => 'All school-list items completed.',
+                    'notes' => 'All toiletries received.',
                 ], $user);
             });
     }

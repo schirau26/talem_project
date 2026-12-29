@@ -6,19 +6,22 @@
 @section('content')
     <x-slider class="mb-6" :slides="[
         [
-            'image' => 'images/heroes/dashboard.jpg',
+            'image' => 'images/heroes/dashboard-1.jpg',
+            'position' => 'object-[center_38%]',
             'eyebrow' => 'School overview',
             'title' => 'Today at '.$siteName,
             'text' => 'Admission records, enrolment lists, and fee collections in one staff dashboard.',
         ],
         [
-            'image' => 'images/heroes/admissions.jpg',
+            'image' => 'images/heroes/dashboard-2.jpg',
+            'position' => 'object-[center_28%]',
             'eyebrow' => 'Admissions',
             'title' => $applicationCount.' applications on file',
             'text' => $enrolledCount.' enrolled learners · '.$learnerCount.' learner records.',
         ],
         [
-            'image' => 'images/heroes/finance.jpg',
+            'image' => 'images/heroes/dashboard-3.jpg',
+            'position' => 'object-[center_45%]',
             'eyebrow' => 'Finance',
             'title' => 'N$ '.$collectedThisMonth.' collected this month',
             'text' => 'Total arrears currently stand at N$ '.$totalArrears.'.',
@@ -30,17 +33,14 @@
         <p class="mt-1 text-sm text-navy/60">Admission records, staff accounts, and fee collections.</p>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <x-metric-card label="Applications" :value="$applicationCount" hint="Admission forms captured" icon="document" />
-        <x-metric-card label="Enrolled learners" :value="$enrolledCount" hint="Saved applications" icon="academic" />
-        <x-metric-card label="Learners" :value="$learnerCount" hint="Learner records on file" icon="users" />
-        <x-metric-card label="Users" :value="$userCount" hint="Accounts that can sign in" icon="user" tone="soft" />
-        <x-metric-card label="Collected this month" :value="'N$ '.$collectedThisMonth" hint="Recorded cash, EFT, and card payments" icon="banknotes" tone="red" />
-        <x-metric-card label="Total arrears" :value="'N$ '.$totalArrears" hint="Overdue unpaid invoice amounts" icon="exclaim" tone="red" />
-        <x-metric-card label="Incomplete school lists" :value="$incompleteSchoolListCount" hint="Children still missing list items" icon="bag" />
-        <x-metric-card label="Open invoices" :value="$openInvoiceCount" hint="Unpaid or partial bills" icon="receipt" />
-        <x-metric-card label="Learners with arrears" :value="$overdueLearnerCount" hint="Children with overdue unpaid invoices" icon="exclaim" />
-        <x-metric-card label="Payments this month" :value="$paymentsThisMonthCount" hint="Recorded payments received this month" icon="credit-card" />
+    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 [perspective:1200px]">
+        <x-metric-card label="Learners" :value="$learnerCount" hint="Learner records on file" icon="users" variant="nature" palette="forest" />
+        <x-metric-card label="Users" :value="$userCount" hint="Accounts that can sign in" icon="user" variant="nature" palette="sky" />
+        <x-metric-card label="Collected this month" :value="'N$ '.$collectedThisMonth" hint="Recorded cash, EFT, and card payments" icon="leaf" variant="nature" palette="leaf" />
+        <x-metric-card label="Total arrears" :value="'N$ '.$totalArrears" hint="Overdue unpaid invoice amounts" icon="sun" variant="nature" palette="clay" />
+        <x-metric-card label="Incomplete school lists" :value="$incompleteSchoolListCount" hint="Children still missing list items" icon="seedling" variant="nature" palette="moss" />
+        <x-metric-card label="Learners with arrears" :value="$overdueLearnerCount" hint="Children with overdue unpaid invoices" icon="heart" variant="nature" palette="sand" />
+        <x-metric-card label="Payments this month" :value="$paymentsThisMonthCount" hint="Recorded payments received this month" icon="droplet" variant="nature" palette="water" />
     </div>
 
     <div class="mt-6 grid gap-6 xl:grid-cols-2">
@@ -59,9 +59,13 @@
                 </thead>
                 <tbody>
                     @forelse ($recentApplications as $application)
-                        <tr>
+                        <tr
+                            data-row-href="{{ route('admin.applications.show', $application) }}"
+                            tabindex="0"
+                            aria-label="Open {{ $application->application_number }}"
+                        >
                             <td><a href="{{ route('admin.applications.show', $application) }}" class="ui-link">{{ $application->application_number }}</a></td>
-                            <td>{{ $application->learner?->full_name }}</td>
+                            <td>{{ $application->learner?->filterLabel() }}</td>
                             <td>{{ $application->schoolClass?->name ?? '-' }}</td>
                         </tr>
                     @empty
@@ -88,9 +92,13 @@
                 </thead>
                 <tbody>
                     @forelse ($recentPayments as $payment)
-                        <tr>
+                        <tr
+                            data-row-href="{{ route('admin.payments.show', $payment) }}"
+                            tabindex="0"
+                            aria-label="Open payment from {{ $payment->paid_on?->format('M j, Y') }}"
+                        >
                             <td><a href="{{ route('admin.payments.show', $payment) }}" class="ui-link">{{ $payment->paid_on?->format('M j, Y') }}</a></td>
-                            <td>{{ $payment->learner?->full_name }}</td>
+                            <td>{{ $payment->learner?->filterLabel() }}</td>
                             <td>N$ {{ $payment->amount }}</td>
                         </tr>
                     @empty

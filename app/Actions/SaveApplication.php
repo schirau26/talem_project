@@ -19,6 +19,8 @@ class SaveApplication
     public function __construct(
         private GenerateLearnerInvoices $generateLearnerInvoices,
         private GenerateLearnerEnrolmentItems $generateLearnerEnrolmentItems,
+        private ArchiveLearnerHistory $archiveLearnerHistory,
+        private AssignLearnerStudentNumber $assignLearnerStudentNumber,
     ) {}
 
     /**
@@ -55,8 +57,9 @@ class SaveApplication
             ];
 
             if ($isNewApplication) {
-                $applicationData['application_number'] = Application::nextNumber($academicYear);
+                $applicationData['application_number'] = Application::pendingNumber();
                 $application = Application::query()->create($applicationData);
+                $application->assignNumberFromId();
             } else {
                 $application->update($applicationData);
             }
@@ -67,6 +70,12 @@ class SaveApplication
             $application->refresh();
             $this->generateLearnerInvoices->handle($application);
             $this->generateLearnerEnrolmentItems->handle($application, $isNewApplication);
+
+            if ($isNewApplication && $application->is_reregistration) {
+                $this->archiveLearnerHistory->handle($application);
+            }
+
+            $this->assignLearnerStudentNumber->handle($learner->fresh() ?? $learner);
 
             return $application->refresh();
         });
@@ -202,7 +211,7 @@ class SaveApplication
     }
 
     /**
-     * Store newly uploaded PDFs and keep the existing files when no replacement is sent.
+     * Store newly uploaded documents and keep the existing files when no replacement is sent.
      *
      * @param  array<string, mixed>  $data
      */
@@ -210,24 +219,23 @@ class SaveApplication
     {
         $updates = [];
 
-        $applicationFormPath = $this->storeDocument(
-            $application,
-            $data['application_form'] ?? null,
-            $application->application_form_path,
-        );
+        $documentFields = [
+            'application_form' => 'application_form_path',
+            'financial_agreement_document' => 'financial_agreement_path',
+            'parent_id_document' => 'parent_id_document_path',
+            'birth_certificate' => 'birth_certificate_path',
+        ];
 
-        if ($applicationFormPath !== $application->application_form_path) {
-            $updates['application_form_path'] = $applicationFormPath;
-        }
+        foreach ($documentFields as $inputName => $pathColumn) {
+            $storedPath = $this->storeDocument(
+                $application,
+                $data[$inputName] ?? null,
+                $application->{$pathColumn},
+            );
 
-        $financialAgreementPath = $this->storeDocument(
-            $application,
-            $data['financial_agreement_document'] ?? null,
-            $application->financial_agreement_path,
-        );
-
-        if ($financialAgreementPath !== $application->financial_agreement_path) {
-            $updates['financial_agreement_path'] = $financialAgreementPath;
+            if ($storedPath !== $application->{$pathColumn}) {
+                $updates[$pathColumn] = $storedPath;
+            }
         }
 
         if ($updates !== []) {
@@ -244,7 +252,7 @@ class SaveApplication
         $storedPath = $file->store('applications/'.$application->id, 'local');
 
         if ($storedPath === false) {
-            throw new RuntimeException('The uploaded PDF could not be stored.');
+            throw new RuntimeException('The uploaded file could not be stored.');
         }
 
         if (filled($existingPath) && $existingPath !== $storedPath) {

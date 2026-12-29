@@ -24,12 +24,12 @@ class ApplicationPolicy
 
     public function update(User $user, Application $application): bool
     {
-        return true;
+        return ! $application->isArchived();
     }
 
     public function delete(User $user, Application $application): bool
     {
-        return true;
+        return ! $application->isArchived();
     }
 
     public function deleteAny(User $user): bool

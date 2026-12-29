@@ -14,8 +14,9 @@ class SchoolClassSeeder extends Seeder
     {
         $classes = [
             ['name' => 'Nursery', 'sort_order' => 1],
-            ['name' => 'Early Childhood Development (ECD)', 'sort_order' => 2],
-            ['name' => 'Pre-Primary', 'sort_order' => 3],
+            ['name' => 'Early Childhood Development (ECD) 1', 'sort_order' => 2],
+            ['name' => 'Early Childhood Development (ECD) 2', 'sort_order' => 3],
+            ['name' => 'Pre-Primary', 'sort_order' => 4],
         ];
 
         foreach ($classes as $class) {
@@ -27,6 +28,7 @@ class SchoolClassSeeder extends Seeder
 
         SchoolClass::query()
             ->whereIn('name', [
+                'Early Childhood Development (ECD)',
                 'Grade 1',
                 'Grade 2',
                 'Grade 3',
@@ -36,6 +38,8 @@ class SchoolClassSeeder extends Seeder
                 'Grade 7',
             ])
             ->whereDoesntHave('applications')
+            ->whereDoesntHave('enrolmentItems')
+            ->whereDoesntHave('teachers')
             ->delete();
     }
 }

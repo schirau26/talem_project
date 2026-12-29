@@ -22,6 +22,8 @@ class DeleteApplication
         $documentPaths = array_values(array_filter([
             $application->application_form_path,
             $application->financial_agreement_path,
+            $application->parent_id_document_path,
+            $application->birth_certificate_path,
         ]));
 
         DB::transaction(function () use ($application): void {

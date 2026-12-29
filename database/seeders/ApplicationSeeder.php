@@ -88,7 +88,7 @@ class ApplicationSeeder extends Seeder
                 ->for($academicYear)
                 ->for($schoolClass)
                 ->create([
-                    'application_number' => Application::nextNumber($academicYear),
+                    'application_number' => Application::pendingNumber(),
                     'starts_on' => $scenario['starts_on'],
                     'declaration_accepted' => true,
                     'signed_on' => $signedOn,
@@ -96,6 +96,8 @@ class ApplicationSeeder extends Seeder
                     'health_condition' => 'Good',
                     'emergency_transport_allowed' => true,
                 ]);
+
+            $application->assignNumberFromId();
 
             FinancialAgreement::factory()
                 ->for($application)

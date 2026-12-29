@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\EnrolmentItemKind;
 use App\Enums\Gender;
 use App\Enums\LearnerEnrolmentItemStatus;
 use App\Enums\PaymentMethod;
@@ -70,21 +69,16 @@ it('creates an outstanding school list when a girl is newly registered', functio
 
     $application = Application::query()->first();
 
-    expect($application->learnerEnrolmentItems()->count())->toBe(13);
-    expect($application->learnerEnrolmentItems()->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(13);
+    expect($application->learnerEnrolmentItems()->count())->toBe(9);
+    expect($application->learnerEnrolmentItems()->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(9);
     $this->assertDatabaseHas('learner_enrolment_items', [
         'application_id' => $application->id,
-        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'registration_fee')->value('id'),
-        'amount' => '100.00',
+        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'),
         'status' => LearnerEnrolmentItemStatus::Outstanding->value,
     ]);
-    $this->assertDatabaseHas('learner_enrolment_items', [
-        'application_id' => $application->id,
-        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'girls_skirt')->value('id'),
-    ]);
-    $this->assertDatabaseMissing('learner_enrolment_items', [
-        'application_id' => $application->id,
-        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'boys_socks')->value('id'),
+    $this->assertDatabaseMissing('enrolment_items', [
+        'code' => 'registration_fee',
+        'is_active' => true,
     ]);
 });
 
@@ -114,13 +108,13 @@ it('starts a re-registration year as outstanding without copying last year', fun
         ->assertRedirect();
 
     $firstApplication = Application::query()->where('academic_year_id', $firstYear->id)->first();
-    $registrationItem = $firstApplication->learnerEnrolmentItems()
-        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'registration_fee')->value('id'))
+    $toiletriesItem = $firstApplication->learnerEnrolmentItems()
+        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'))
         ->first();
 
     $this->actingAs($admin)
-        ->patch('/admin/learner-enrolment-items/'.$registrationItem->id, [
-            'status' => LearnerEnrolmentItemStatus::Paid->value,
+        ->patch('/admin/learner-enrolment-items/'.$toiletriesItem->id, [
+            'status' => LearnerEnrolmentItemStatus::Received->value,
         ])
         ->assertRedirect();
 
@@ -130,16 +124,15 @@ it('starts a re-registration year as outstanding without copying last year', fun
 
     $nextApplication = Application::query()->where('academic_year_id', $nextYear->id)->first();
 
-    expect($nextApplication->learnerEnrolmentItems()->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(13);
+    expect($nextApplication->learnerEnrolmentItems()->where('status', LearnerEnrolmentItemStatus::Outstanding)->count())->toBe(9);
     $this->assertDatabaseHas('learner_enrolment_items', [
         'application_id' => $nextApplication->id,
-        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'registration_fee')->value('id'),
-        'amount' => '50.00',
+        'enrolment_item_id' => EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'),
         'status' => LearnerEnrolmentItemStatus::Outstanding->value,
     ]);
     $this->assertDatabaseHas('learner_enrolment_items', [
-        'id' => $registrationItem->id,
-        'status' => LearnerEnrolmentItemStatus::Paid->value,
+        'id' => $toiletriesItem->id,
+        'status' => LearnerEnrolmentItemStatus::Received->value,
     ]);
 });
 
@@ -170,14 +163,14 @@ it('does not reset the school list when an existing application is saved again',
         'relationship' => 'Mother',
         'is_primary' => true,
     ]);
-    $registrationItem = $application->learnerEnrolmentItems()
-        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'registration_fee')->value('id'))
+    $toiletriesItem = $application->learnerEnrolmentItems()
+        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'))
         ->first();
 
     $this->actingAs($admin)
-        ->patch('/admin/learner-enrolment-items/'.$registrationItem->id, [
-            'status' => LearnerEnrolmentItemStatus::Paid->value,
-            'notes' => 'Paid at the office',
+        ->patch('/admin/learner-enrolment-items/'.$toiletriesItem->id, [
+            'status' => LearnerEnrolmentItemStatus::Received->value,
+            'notes' => 'Brought to school',
         ])
         ->assertRedirect();
 
@@ -188,11 +181,11 @@ it('does not reset the school list when an existing application is saved again',
         ->put('/admin/applications/'.$application->id, $payload)
         ->assertRedirect();
 
-    expect(LearnerEnrolmentItem::query()->where('application_id', $application->id)->count())->toBe(13);
+    expect(LearnerEnrolmentItem::query()->where('application_id', $application->id)->count())->toBe(9);
     $this->assertDatabaseHas('learner_enrolment_items', [
-        'id' => $registrationItem->id,
-        'status' => LearnerEnrolmentItemStatus::Paid->value,
-        'notes' => 'Paid at the office',
+        'id' => $toiletriesItem->id,
+        'status' => LearnerEnrolmentItemStatus::Received->value,
+        'notes' => 'Brought to school',
     ]);
 });
 
@@ -222,13 +215,13 @@ it('keeps paid marks when an already enrolled application is saved again', funct
         'relationship' => 'Mother',
         'is_primary' => true,
     ]);
-    $registrationItem = $application->learnerEnrolmentItems()
-        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'registration_fee')->value('id'))
+    $toiletriesItem = $application->learnerEnrolmentItems()
+        ->where('enrolment_item_id', EnrolmentItem::query()->where('code', 'term_1_pine_gel')->value('id'))
         ->first();
 
     $this->actingAs($admin)
-        ->patch('/admin/learner-enrolment-items/'.$registrationItem->id, [
-            'status' => LearnerEnrolmentItemStatus::Paid->value,
+        ->patch('/admin/learner-enrolment-items/'.$toiletriesItem->id, [
+            'status' => LearnerEnrolmentItemStatus::Received->value,
         ])
         ->assertRedirect();
 
@@ -241,8 +234,8 @@ it('keeps paid marks when an already enrolled application is saved again', funct
         ->assertRedirect();
 
     $this->assertDatabaseHas('learner_enrolment_items', [
-        'id' => $registrationItem->id,
-        'status' => LearnerEnrolmentItemStatus::Paid->value,
+        'id' => $toiletriesItem->id,
+        'status' => LearnerEnrolmentItemStatus::Received->value,
     ]);
 });
 
@@ -270,7 +263,7 @@ it('rejects marking a paid item as received', function () {
 it('marks a received item and records the staff member', function () {
     $admin = User::factory()->create(['name' => 'Test User']);
     $item = LearnerEnrolmentItem::factory()->create([
-        'enrolment_item_id' => EnrolmentItem::factory()->received()->create(['code' => 'bow_tie'])->id,
+        'enrolment_item_id' => EnrolmentItem::factory()->received()->create(['code' => 'toiletries_term_1'])->id,
         'status' => LearnerEnrolmentItemStatus::Outstanding,
         'amount' => null,
     ]);
@@ -301,8 +294,8 @@ it('shows incomplete school lists and hides a completed list', function () {
         'first_names' => 'Helvi',
         'surname' => 'Amupolo',
     ]);
-    $paidItem = EnrolmentItem::factory()->paid()->create(['name' => 'Registration fee']);
-    $receivedItem = EnrolmentItem::factory()->received()->create(['name' => 'Bow tie']);
+    $paidItem = EnrolmentItem::factory()->received()->create(['name' => 'Term 1 toiletries']);
+    $receivedItem = EnrolmentItem::factory()->received()->create(['name' => 'Term 2 toiletries']);
 
     $incompleteApplication = Application::factory()->enrolled()->create([
         'learner_id' => $incompleteLearner->id,
@@ -322,7 +315,7 @@ it('shows incomplete school lists and hides a completed list', function () {
         'academic_year_id' => $academicYear->id,
     ]);
     FinancialAgreement::factory()->create(['application_id' => $completeApplication->id]);
-    LearnerEnrolmentItem::factory()->paid()->create([
+    LearnerEnrolmentItem::factory()->received()->create([
         'learner_id' => $completeLearner->id,
         'application_id' => $completeApplication->id,
         'academic_year_id' => $academicYear->id,
@@ -339,6 +332,7 @@ it('shows incomplete school lists and hides a completed list', function () {
         ->get('/admin/school-lists')
         ->assertOk()
         ->assertSee('Anna Shilongo')
+        ->assertSee('data-row-href="'.route('admin.school-lists.show', $incompleteApplication).'"', false)
         ->assertDontSee('Helvi Amupolo');
 
     $this->actingAs($admin)
@@ -361,17 +355,17 @@ it('shows the school list summary on the learner page', function () {
         'learner_id' => $learner->id,
         'application_id' => $application->id,
         'academic_year_id' => $application->academic_year_id,
-        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create([
-            'name' => 'School jersey',
+        'enrolment_item_id' => EnrolmentItem::factory()->received()->create([
+            'name' => 'Term 2 toiletries',
         ])->id,
         'status' => LearnerEnrolmentItemStatus::Outstanding,
     ]);
-    LearnerEnrolmentItem::factory()->paid()->create([
+    LearnerEnrolmentItem::factory()->received()->create([
         'learner_id' => $learner->id,
         'application_id' => $application->id,
         'academic_year_id' => $application->academic_year_id,
-        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create([
-            'name' => 'Registration fee',
+        'enrolment_item_id' => EnrolmentItem::factory()->received()->create([
+            'name' => 'Term 1 toiletries',
         ])->id,
     ]);
 
@@ -380,36 +374,184 @@ it('shows the school list summary on the learner page', function () {
         ->assertOk()
         ->assertSee('School list')
         ->assertSee('1 / 2 done')
-        ->assertSeeInOrder(['Done', 'Registration fee', 'Not Done', 'School jersey'])
+        ->assertSeeInOrder(['Done', 'Term 1 toiletries', 'Not Done', 'Term 2 toiletries'])
         ->assertSee('Open checklist');
 });
 
-it('updates a catalog amount without changing an existing child list', function () {
+it('updates a catalog name without resetting an existing child list mark', function () {
     $admin = User::factory()->create();
-    $enrolmentItem = EnrolmentItem::factory()->paid()->create([
-        'name' => 'Registration fee',
-        'amount' => '100.00',
-        'kind' => EnrolmentItemKind::Paid,
+    $enrolmentItem = EnrolmentItem::factory()->received()->create([
+        'name' => 'Term 1 toiletries',
+        'description' => 'Soap and toilet paper',
     ]);
-    $learnerItem = LearnerEnrolmentItem::factory()->create([
+    $learnerItem = LearnerEnrolmentItem::factory()->received()->create([
         'enrolment_item_id' => $enrolmentItem->id,
-        'amount' => '100.00',
+        'notes' => 'Brought to school',
     ]);
 
     $this->actingAs($admin)
         ->put('/admin/enrolment-items/'.$enrolmentItem->id, [
-            'name' => 'Registration fee',
-            'amount' => '120.00',
-            'is_active' => '1',
+            'name' => 'Term 1 hygiene pack',
+            'description' => 'Soap, toilet paper, and tissues',
+            'school_class_id' => '',
         ])
-        ->assertRedirect(route('admin.enrolment-items.index'));
+        ->assertRedirect(route('admin.enrolment-items.show', $enrolmentItem));
 
     $this->assertDatabaseHas('enrolment_items', [
         'id' => $enrolmentItem->id,
-        'amount' => '120.00',
+        'name' => 'Term 1 hygiene pack',
+        'description' => 'Soap, toilet paper, and tissues',
     ]);
     $this->assertDatabaseHas('learner_enrolment_items', [
         'id' => $learnerItem->id,
+        'status' => LearnerEnrolmentItemStatus::Received->value,
+        'notes' => 'Brought to school',
+    ]);
+});
+
+it('sorts the school list table by learner', function (string $direction, array $order) {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create();
+    $anna = Learner::factory()->create(['first_names' => 'Anna', 'surname' => 'Zulu']);
+    $ben = Learner::factory()->create(['first_names' => 'Ben', 'surname' => 'Alpha']);
+    Application::factory()->enrolled()->create([
+        'learner_id' => $anna->id,
+        'academic_year_id' => $academicYear->id,
+    ]);
+    Application::factory()->enrolled()->create([
+        'learner_id' => $ben->id,
+        'academic_year_id' => $academicYear->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/school-lists?completion=all&sort=learner&direction='.$direction)
+        ->assertOk()
+        ->assertSeeInOrder($order);
+})->with([
+    'ascending' => ['asc', ['Ben Alpha', 'Anna Zulu']],
+    'descending' => ['desc', ['Anna Zulu', 'Ben Alpha']],
+]);
+
+it('makes each list item table row open the item page', function () {
+    $admin = User::factory()->create();
+    $enrolmentItem = EnrolmentItem::factory()->create([
+        'name' => 'Clickable list item',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/enrolment-items')
+        ->assertOk()
+        ->assertSee('New list item')
+        ->assertSee('data-row-href="'.route('admin.enrolment-items.show', $enrolmentItem).'"', false);
+});
+
+it('sorts the list items table by item name', function (string $direction, array $order) {
+    $admin = User::factory()->create();
+    EnrolmentItem::factory()->create(['name' => 'Zebra jersey', 'sort_order' => 1]);
+    EnrolmentItem::factory()->create(['name' => 'Alpha hat', 'sort_order' => 2]);
+
+    $this->actingAs($admin)
+        ->get('/admin/enrolment-items?sort=item&direction='.$direction)
+        ->assertOk()
+        ->assertSeeInOrder($order);
+})->with([
+    'ascending' => ['asc', ['Alpha hat', 'Zebra jersey']],
+    'descending' => ['desc', ['Zebra jersey', 'Alpha hat']],
+]);
+
+it('ignores an unknown list items table sort column', function () {
+    $admin = User::factory()->create();
+    EnrolmentItem::factory()->create(['name' => 'First catalog item', 'sort_order' => 1]);
+    EnrolmentItem::factory()->create(['name' => 'Second catalog item', 'sort_order' => 2]);
+
+    $this->actingAs($admin)
+        ->get('/admin/enrolment-items?sort=code&direction=desc')
+        ->assertOk()
+        ->assertSeeInOrder(['First catalog item', 'Second catalog item']);
+});
+
+it('hides retired catalog items from the live list items page', function () {
+    $this->seed(EnrolmentItemSeeder::class);
+    $admin = User::factory()->create();
+    EnrolmentItem::factory()->paid()->create([
+        'code' => 'registration_fee',
+        'name' => 'Registration fee',
+        'is_active' => false,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/enrolment-items')
+        ->assertOk()
+        ->assertSee('Term 1 Pine Gel')
+        ->assertDontSee('Registration fee');
+});
+
+it('shows nine list items on a live school list', function () {
+    $this->seed(EnrolmentItemSeeder::class);
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->current()->create([
+        'name' => '2026',
+        'starts_on' => '2026-01-01',
+        'ends_on' => '2026-12-31',
+    ]);
+    $schoolClass = SchoolClass::factory()->create(['name' => 'Nursery']);
+    $learner = Learner::factory()->make([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+        'date_of_birth' => '2022-03-12',
+        'gender' => Gender::Female,
+    ]);
+
+    $this->actingAs($admin)
+        ->post('/admin/applications', schoolListApplicationPayload($academicYear, $schoolClass, $learner))
+        ->assertRedirect();
+
+    $application = Application::query()->first();
+
+    $this->actingAs($admin)
+        ->get('/admin/school-lists?completion=all')
+        ->assertOk()
+        ->assertSee('0 / 9 done');
+
+    $this->actingAs($admin)
+        ->get('/admin/school-lists/'.$application->id)
+        ->assertOk()
+        ->assertSee('Term 1 Pine Gel')
+        ->assertSee('0 / 9 done')
+        ->assertDontSee('Registration fee')
+        ->assertDontSee('Amount');
+});
+
+it('keeps retired items visible on an archived school list', function () {
+    $admin = User::factory()->create();
+    $academicYear = AcademicYear::factory()->create(['name' => '2026']);
+    $learner = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    $application = Application::factory()->enrolled()->create([
+        'learner_id' => $learner->id,
+        'academic_year_id' => $academicYear->id,
+        'archived_at' => now(),
+    ]);
+    $retiredItem = EnrolmentItem::factory()->paid()->create([
+        'code' => 'registration_fee',
+        'name' => 'Registration fee',
+        'is_active' => false,
+    ]);
+    LearnerEnrolmentItem::factory()->create([
+        'learner_id' => $learner->id,
+        'application_id' => $application->id,
+        'academic_year_id' => $academicYear->id,
+        'enrolment_item_id' => $retiredItem->id,
+        'archived_at' => now(),
         'amount' => '100.00',
     ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/archives/school-lists/'.$application->id)
+        ->assertOk()
+        ->assertSee('Registration fee')
+        ->assertSee('N$ 100.00')
+        ->assertSee('Amount');
 });

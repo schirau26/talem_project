@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\ReceivedPaymentMethod;
 use App\Models\Setting;
 use App\Support\AdminNavigation;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Route::model('payment_method', ReceivedPaymentMethod::class);
+
         View::composer('*', function ($view): void {
             $view->with('siteName', $this->resolveSiteName());
         });

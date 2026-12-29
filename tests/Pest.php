@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\ReceivedPaymentMethod;
+use Database\Seeders\ReceivedPaymentMethodSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +46,20 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function seedReceivedPaymentMethods(): void
 {
-    // ..
+    test()->seed(ReceivedPaymentMethodSeeder::class);
+}
+
+function receivedPaymentMethodId(string $name = 'Cash'): int
+{
+    return (int) ReceivedPaymentMethod::query()->where('name', $name)->value('id');
+}
+
+/**
+ * @return list<string>
+ */
+function schoolFeePaymentItems(): array
+{
+    return ['school_fees'];
 }

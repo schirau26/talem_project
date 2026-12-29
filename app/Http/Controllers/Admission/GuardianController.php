@@ -44,10 +44,8 @@ class GuardianController extends Controller
         $guardian->load([
             'learners.applications.academicYear',
             'learners.applications.schoolClass',
-            'learners.invoices.allocations.payment',
-            'learners.invoices.academicYear',
+            'learners.invoices',
             'learners.payments',
-            'payments.learner',
         ]);
 
         return view('admin.guardians.show', [

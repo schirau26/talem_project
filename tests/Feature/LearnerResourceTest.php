@@ -31,6 +31,7 @@ it('lists learners for a signed-in admin', function () {
         ->assertSee('Filters')
         ->assertSee('All learners')
         ->assertSee('Search')
+        ->assertSee('Download CSV')
         ->assertSee('Filter by name')
         ->assertSee('Filter by surname')
         ->assertSee('Filter by date of birth')
@@ -76,6 +77,50 @@ it('filters the learners table by the selected learner', function () {
         ->assertSee('Shilongo')
         ->assertSee('Ben Amutenya')
         ->assertDontSee('>Ben</a>', false);
+});
+
+it('downloads the learners list as csv', function () {
+    $admin = User::factory()->create();
+    Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->get('/admin/learners?export=1');
+
+    $response
+        ->assertOk()
+        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+    expect($response->streamedContent())
+        ->toContain('Anna')
+        ->toContain('Shilongo');
+});
+
+it('downloads only the selected learner as csv', function () {
+    $admin = User::factory()->create();
+    $anna = Learner::factory()->create([
+        'first_names' => 'Anna',
+        'surname' => 'Shilongo',
+    ]);
+    Learner::factory()->create([
+        'first_names' => 'Ben',
+        'surname' => 'Amutenya',
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->get('/admin/learners?learner_id='.$anna->id.'&export=1');
+
+    $response
+        ->assertOk()
+        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+    expect($response->streamedContent())
+        ->toContain('Anna')
+        ->toContain('Shilongo')
+        ->not->toContain('Ben')
+        ->not->toContain('Amutenya');
 });
 
 it('filters the learners table by a column', function (string $query) {
@@ -430,24 +475,24 @@ it('marks done school list items with a green check and unfinished items with a 
         'learner_id' => $learner->id,
         'application_id' => $application->id,
         'academic_year_id' => $application->academic_year_id,
-        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create([
-            'name' => 'School jersey',
+        'enrolment_item_id' => EnrolmentItem::factory()->received()->create([
+            'name' => 'Term 2 toiletries',
         ])->id,
         'status' => LearnerEnrolmentItemStatus::Outstanding,
     ]);
-    LearnerEnrolmentItem::factory()->paid()->create([
+    LearnerEnrolmentItem::factory()->received()->create([
         'learner_id' => $learner->id,
         'application_id' => $application->id,
         'academic_year_id' => $application->academic_year_id,
-        'enrolment_item_id' => EnrolmentItem::factory()->paid()->create([
-            'name' => 'Registration fee',
+        'enrolment_item_id' => EnrolmentItem::factory()->received()->create([
+            'name' => 'Term 1 toiletries',
         ])->id,
     ]);
 
     $this->actingAs($admin)
         ->get('/admin/learners/'.$learner->id)
         ->assertOk()
-        ->assertSeeInOrder(['Done', 'Registration fee', 'Not Done', 'School jersey'])
+        ->assertSeeInOrder(['Done', 'Term 1 toiletries', 'Not Done', 'Term 2 toiletries'])
         ->assertSee('text-emerald-600', false)
         ->assertSee('text-brand-red', false);
 });
