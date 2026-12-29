@@ -1,0 +1,12 @@
+---
+deployment:
+  tasks:
+    - export REPOPATH=/home/talemorg/repositories/talem_project
+    - export LIVEPATH=/home/talemorg/systems.talemorg.co.za
+    - test -f $REPOPATH/vendor/autoload.php
+    - test -f $REPOPATH/.env
+    - /bin/mkdir -p $LIVEPATH
+    - /usr/bin/rsync -a --exclude='index.php' $REPOPATH/public/ $LIVEPATH/
+    - /bin/cp $REPOPATH/deploy/index.php $LIVEPATH/index.php
+    - /usr/local/bin/php $REPOPATH/artisan migrate --force
+    - /usr/local/bin/php $REPOPATH/artisan optimize:clear
